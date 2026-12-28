@@ -1,1 +1,234 @@
-:root {}
+:root {
+  color-scheme: dark;
+  --page: #0c1022;
+  --page-ink: #f3e9cf;
+  --ink: #f4efe2;
+  --soft: #b9c0dc;
+  --panel: #1b2342;
+  --line: #f4efe233;
+  --go: #f0c45a;
+  --go-ink: #1b1a2b;
+  --focus: #f0c45a;
+  --win: #f0c45a;
+  --table: radial-gradient(ellipse at 50% 45%, #3a4a86, #26315f 60%, #1c2449);
+  --table-shadow: inset 0 0 0 1px #f0c45a44, 0 12px 26px #0009;
+}
+.card {
+  box-shadow: 0 1px 2px #0008, 0 4px 9px #0006;
+}
+.card text {
+  font-family: Palatino, "Palatino Linotype", "Noto Serif", Georgia, serif;
+  font-variant-numeric: lining-nums;
+}
+
+.spread {
+  display: flex;
+  --card: 82px;
+}
+.spread .card {
+  margin: 0 -12px;
+}
+.spread .card:nth-child(1) {
+  transform: rotate(-14deg) translateY(10px);
+}
+.spread .card:nth-child(2) {
+  transform: rotate(-7deg);
+}
+.spread .card:nth-child(4) {
+  transform: rotate(7deg);
+}
+.spread .card:nth-child(5) {
+  transform: rotate(14deg) translateY(10px);
+}
+
+/* Card-shaped and unseen: cards fly from here and back, without being squeezed to the shape of the text. */
+.spot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  aspect-ratio: 5 / 7;
+  translate: -50% -50%;
+  visibility: hidden;
+  pointer-events: none;
+}
+.player {
+  position: relative;
+  min-width: 128px;
+  background: #0003;
+}
+.player.now {
+  border-color: var(--go);
+}
+.player .who b {
+  max-width: 7em;
+}
+.tally {
+  color: var(--soft);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.tally b {
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+.tally.hit b {
+  color: #8fe3a9;
+}
+.tally.off b {
+  color: #ffa594;
+}
+
+.mid {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 120px;
+  align-items: center;
+  min-height: 178px;
+  margin: 8px 0;
+  --card: 84px;
+}
+.turned {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--soft);
+  --card: 62px;
+}
+.none {
+  width: var(--card);
+  aspect-ratio: 5 / 7;
+  border: 1.5px dashed #f4efe266;
+  border-radius: 8px;
+}
+/* One row for every player, so the cards shrink instead of wrapping. */
+.trick {
+  display: flex;
+  justify-content: center;
+  gap: min(10px, 1.5vw);
+}
+.laid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 var(--card);
+  min-width: 0;
+  max-width: calc(100% / var(--seats));
+  font-size: 0.82rem;
+  color: var(--soft);
+}
+.laid .card {
+  width: 100%;
+}
+.laid > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.laid.best .card {
+  box-shadow: 0 0 0 3px var(--go), 0 6px 14px #0008;
+}
+
+.picks {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.picks .btn {
+  min-width: 46px;
+  font-size: 1.1rem;
+}
+.picks svg {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin-right: 7px;
+  vertical-align: -6px;
+}
+
+.me {
+  position: relative;
+  justify-content: center;
+  gap: 10px;
+  max-width: 640px;
+  margin: 0 auto 14px;
+}
+.me > b {
+  margin-right: 8px;
+}
+/* The shared name row pushes its bold text away, which here would split "1 of 2". */
+.me .tally b {
+  margin-right: 0;
+}
+
+.hand {
+  --card: 92px;
+}
+.fan {
+  display: flex;
+  justify-content: center;
+  max-width: 760px;
+  min-height: calc(var(--card) * 1.4);
+  margin: 0 auto 8px;
+  padding-right: 20px;
+}
+/* Each card gives up width when the row is full, so neighbours overlap. */
+.fan > span {
+  flex: 0 1 calc(var(--card) + 8px);
+  min-width: 0;
+  height: calc(var(--card) * 1.4);
+}
+.fan .card {
+  transition: transform 0.12s, filter 0.12s;
+}
+.fan button.card:not(:disabled):hover {
+  transform: translateY(-12px);
+}
+.hand.play .card:disabled {
+  filter: brightness(0.55);
+}
+.hand.play .card:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--go), 0 4px 9px #0006;
+}
+
+@media (max-width: 640px) {
+  .player {
+    min-width: 108px;
+    padding: 6px 9px;
+  }
+  .tally {
+    font-size: 0.8rem;
+  }
+  .mid {
+    grid-template-columns: 62px minmax(0, 1fr);
+    min-height: 116px;
+    margin: 4px 0;
+    --card: 54px;
+  }
+  .turned {
+    font-size: 0.75rem;
+    --card: 44px;
+  }
+  .picks .btn {
+    min-width: 42px;
+    padding: 6px 10px;
+  }
+  /* Two by two, not three and a stray one. */
+  .suits {
+    display: grid;
+    grid-template-columns: repeat(2, 128px);
+  }
+  .hand {
+    --card: 62px;
+  }
+  .fan {
+    margin-bottom: 6px;
+    padding-right: 8px;
+  }
+}
