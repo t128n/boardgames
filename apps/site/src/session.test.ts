@@ -84,16 +84,18 @@ class Wires implements Network {
     const ends: (On | null)[] = [null, null];
     const latest = [0, 0];
     let alive = true;
+    let closing = false;
     const link = (me: 0 | 1): Link => ({
       send: (message) => {
-        if (!alive) return;
+        if (!alive || closing) return;
         const text = JSON.stringify(message);
         const other = 1 - me;
         latest[me] = Math.max(latest[me]!, this.clock.now + 10 + this.random() * 250);
         this.clock.after(latest[me]! - this.clock.now, () => alive && ends[other]?.message(JSON.parse(text)));
       },
+      // What was sent before closing still arrives.
       close: () => {
-        alive = false;
+        closing = true;
       },
       listen: (on) => {
         ends[me] = on;
@@ -237,4 +239,124 @@ test('joining another game leaves the game on this phone alone', async () => {
   session.leave();
   expect(session.get().screen).toBe('game');
   expect(same(session.get().state, state)).toBe(true);
+});
+
+/** Two phones and nothing in the way: messages take 10 ms, and `settle` lets everything finish. */
+async function pair(rules: Rules<unknown, unknown>, seed: number) {
+  const random = seeded(seed);
+  const clock = new Clock();
+  const wires = new Wires(clock, () => 0);
+  const host = phone(rules, clock, wires, random).session;
+  const guestPhone = phone(rules, clock, wires, random);
+  const guest = guestPhone.session;
+  const settle = async (ms = 1000, sessions = [host, guest]) => {
+    for (let t = 0; t < ms; t += 10) {
+      clock.tick(10);
+      for (const s of sessions) s.played(s.get().step);
+      await Promise.resolve();
+    }
+  };
+  host.invite();
+  await settle(100);
+  guest.join(host.get().code, 'Ada');
+  await settle(200);
+  while (host.get().people.length < rules.min) host.addBot();
+  return { host, guest, guestPhone, clock, wires, settle };
+}
+
+test('a tap meant for an earlier turn does not count', async () => {
+  const rules = all[1]!;
+  const clock = new Clock();
+  const random = seeded(11);
+  let host: HostEvents | null = null;
+  const network: Network = {
+    host(_, on) {
+      host = on;
+      return { close() {} };
+    },
+    join: () => ({ close() {} }),
+  };
+  const { session } = phone(rules, clock, network, random);
+  session.invite();
+  await Promise.resolve();
+
+  type News = { t: string; ack: number; turn: number; by: number | null };
+  const heard: News[] = [];
+  let say = (_: unknown) => {};
+  host!.arrive({
+    send: (message) => void heard.push(message as News),
+    close() {},
+    listen: (on) => {
+      say = on.message;
+    },
+  });
+  say({ t: 'hello', version: `1.${rules.version}`, token: 'token', name: 'Ada' });
+  session.start();
+  const finish = () => {
+    for (let i = 0; i < 20; i++) session.played(session.get().step);
+  };
+  const guestTurn = () => session.get().turn.includes(1);
+  while (!guestTurn() || (session.get().state as { phase: string }).phase !== 'white') {
+    finish();
+    const { moves } = session.get();
+    if (moves.length) session.act(moves[0]);
+    else say({ t: 'move', n: heard.at(-1)!.ack + 1, turn: heard.at(-1)!.turn, move: { t: 'roll' } });
+  }
+  finish();
+
+  const news = heard.findLast((m) => m.t === 'state')!;
+  const before = session.get().state;
+  say({ t: 'move', n: news.ack + 1, turn: news.turn - 1, move: { t: 'skip' } });
+  finish();
+  expect(same(session.get().state, before)).toBe(true);
+  const answer = heard.at(-1)!;
+  expect(answer).toMatchObject({ ack: news.ack + 1, by: null });
+
+  // The same tap, made in this turn, does.
+  say({ t: 'move', n: answer.ack + 1, turn: answer.turn, move: { t: 'skip' } });
+  finish();
+  expect(same(session.get().state, before)).toBe(false);
+  expect(heard.at(-1)).toMatchObject({ by: 1 });
+
+  // The next time it is their turn, the old number is no longer good.
+  while (!guestTurn()) {
+    session.act(session.get().moves[0]);
+    finish();
+  }
+  expect(heard.at(-1)!.turn).toBeGreaterThan(answer.turn);
+});
+
+test('opening the invite twice on one phone keeps the newest page and tells the other', async () => {
+  const { host, guest, guestPhone, settle } = await pair(all[0]!, 12);
+  const second = guestPhone.reload();
+  second.join(host.get().code, 'Ada');
+  await settle(3000, [host, guest, second]);
+  expect(guest.get().refusal).toBe('elsewhere');
+  expect(second.get().joined).toBe(true);
+  expect(host.get().people).toHaveLength(2);
+});
+
+test('a refused player sees why, and gets their own game back', async () => {
+  const { host, clock, wires, settle } = await pair(all[1]!, 13);
+  host.start();
+  const { session: late } = phone(all[1]!, clock, wires, seeded(1));
+  late.start();
+  const { state } = late.get();
+  late.join(host.get().code, 'Late');
+  await settle(500);
+  expect(late.get()).toMatchObject({ screen: 'game', role: 'solo', refusal: 'started' });
+  expect(same(late.get().state, state)).toBe(true);
+});
+
+test('computers alone play on after a round', async () => {
+  const random = seeded(14);
+  const clock = new Clock();
+  const { session } = phone(all[0]!, clock, new Wires(clock, random), random);
+  session.setSeats(session.get().seats.map((s) => ({ ...s, bot: true })));
+  session.start();
+  for (let t = 0; t < 200_000 && !session.get().winners; t++) {
+    clock.tick(50);
+    session.played(session.get().step);
+  }
+  expect(session.get().winners).not.toBeNull();
 });

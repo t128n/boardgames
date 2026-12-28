@@ -28,7 +28,7 @@ export function useDrag(on: { start?(name: string): void; drop(name: string, tar
     };
     const down = (e: PointerEvent) => {
       const node = (e.target as Element).closest<HTMLElement>('[data-drag]');
-      if (!node || e.button) return;
+      if (!node || e.button || drag) return;
       drag = { node, key: node.dataset.drag!, copy: null, x: e.clientX, y: e.clientY, pointer: e.pointerId };
     };
     const move = (e: PointerEvent) => {

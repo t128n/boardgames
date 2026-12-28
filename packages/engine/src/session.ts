@@ -195,6 +195,7 @@ export class Session<State, Move> {
 
   act(move: Move) {
     if (!this.snapshot.moves.length) return;
+    this.refusal = null;
     if (this.guest) {
       const { message, update } = this.guest.act(move);
       this.sendToHost({ t: 'move', ...message });
@@ -368,6 +369,7 @@ export class Session<State, Move> {
         const message = readToHost(raw);
         if (!message) return;
         if (message.t === 'hello') {
+          if (token) return;
           const why = this.admit(message);
           if (why) {
             this.send(link, { t: 'no', why });
@@ -376,12 +378,16 @@ export class Session<State, Move> {
           token = message.token;
           const old = this.links.get(token);
           this.links.set(token, link);
-          if (old && old !== link) old.close();
+          if (old) {
+            // The same phone, back after a lost connection or with the link open twice.
+            this.send(old, { t: 'no', why: 'elsewhere' });
+            old.close();
+          }
           this.welcome(token);
           return;
         }
         if (!token || !current()) return;
-        if (message.t === 'move') this.guestMoves(token, message.n, message.move);
+        if (message.t === 'move') this.guestMoves(token, message);
         else if (message.t === 'again') this.again();
         else {
           if (this.lobby) this.lobby = this.lobby.filter((m) => m.token !== token);
@@ -418,14 +424,19 @@ export class Session<State, Move> {
     this.changed();
   }
 
-  private guestMoves(token: string, n: number, move: unknown) {
+  private guestMoves(token: string, { n, turn, move }: Extract<ToHost<unknown>, { t: 'move' }>) {
     const seat = this.members().findIndex((m) => m.token === token);
     const player = this.members()[seat];
     if (!this.host || !player) return;
     // A guest sends its last moves again after reconnecting, so this one may have counted already.
     const fresh = n > player.ack;
     if (fresh) player.ack = n;
-    if (!fresh || player.bot || !this.playAsHost(seat, move)) this.catchUp(token);
+    const counts = fresh && !player.bot && turn === player.turn;
+    if (!counts || !this.playAsHost(seat, move)) {
+      // Moves that were made on top of a refused one must not count either.
+      if (fresh) player.turn++;
+      this.catchUp(token);
+    }
     this.changed();
   }
 
@@ -438,7 +449,7 @@ export class Session<State, Move> {
       const link = m.token && this.links.get(m.token);
       if (!link) return;
       const seen = steps.map((s) => this.rules.hide(s, i));
-      this.send(link, { t: 'state', seat: i, people, ack: m.ack, by: seat, steps: seen });
+      this.send(link, { t: 'state', seat: i, people, ack: m.ack, turn: m.turn, by: seat, steps: seen });
     });
     this.show({ steps: steps.map((s) => this.rules.hide(s, this.seenAs())), jump: false });
     return true;
@@ -450,8 +461,8 @@ export class Session<State, Move> {
     const link = this.links.get(token);
     if (!this.host || !link || seat < 0) return;
     const people = this.members().map(publicly);
-    const { ack } = this.members()[seat]!;
-    this.send(link, { t: 'state', seat, people, ack, by: null, steps: [this.host.see(seat)] });
+    const { ack, turn } = this.members()[seat]!;
+    this.send(link, { t: 'state', seat, people, ack, turn, by: null, steps: [this.host.see(seat)] });
   }
 
   private bringUpToDate() {
@@ -478,9 +489,15 @@ export class Session<State, Move> {
     const { state } = this.host.table;
     const seat = this.rules.turn(state).find((s) => this.members()[s]!.bot);
     if (seat === undefined || this.rules.winners(state)) return;
+    const alone = this.members().every((m) => m.bot);
     this.stopBot = this.device.after(this.device.pace(), () => {
-      const move = this.rules.bot(this.host!.see(seat), seat, this.device.random);
-      if (move) this.playAsHost(seat, move);
+      const seen = this.host!.see(seat);
+      const choice = this.rules.bot(seen, seat, this.device.random);
+      // Between rounds the computer waits for people, if there are any.
+      const move = choice ?? (alone ? this.rules.moves(seen, seat)[0] : undefined);
+      if (move === undefined) return;
+      this.members()[seat]!.turn++;
+      this.playAsHost(seat, move);
       this.changed();
     });
   }

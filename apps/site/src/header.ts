@@ -40,7 +40,9 @@ export async function startPage(id: GameId) {
     end.textContent = now.role === 'guest' ? 'Leave' : 'New';
     ending.dataset.role = now.role;
     if (now.screen === 'game' && before.screen !== 'game') scrollTo(0, 0);
-    if (now.role === 'guest' ? before.screen !== now.screen && now.screen === 'setup' : false) {
+    const wasElsewhere = before.role === 'guest' || before.screen === 'join';
+    if (wasElsewhere && now.role !== 'guest' && now.screen !== 'join') {
+      // Without this, a reload would join again.
       history.replaceState(null, '', location.pathname + location.search);
     }
     const myTurn = now.moves.length > 0 && !now.winners;

@@ -10,6 +10,7 @@ const REFUSALS: Record<Refusal, string> = {
   version: 'The other phone uses another version of this page. Reload it on both phones and try again.',
   removed: 'The host removed you from the game.',
   ended: 'The host ended the game.',
+  elsewhere: 'This game is open in another tab or window.',
 };
 
 const PROBLEMS: Record<Problem, string> = {
@@ -62,17 +63,12 @@ function OptionList({ session }: { session: AnySession }) {
 }
 
 function Setup({ session }: { session: AnySession }) {
-  const { seats, refusal } = useSession(session);
+  const { seats } = useSession(session);
   const { min, max } = session.rules;
   const change = (index: number, part: Partial<(typeof seats)[number]>) =>
     session.setSeats(seats.map((s, i) => (i === index ? { ...s, ...part } : s)));
   return (
     <>
-      {refusal && (
-        <p className="notice" role="status">
-          {REFUSALS[refusal]}
-        </p>
-      )}
       <h2>Who's playing?</h2>
       {seats.map((s, i) => (
         <Seat key={i} seat={i} name={s.name}>
@@ -305,14 +301,16 @@ function Join({ session }: { session: AnySession }) {
 
 /** Everything before the first card: who plays, inviting other phones and joining one. */
 export function Start({ session }: { session: AnySession }) {
-  switch (useSession(session).screen) {
-    case 'setup':
-      return <Setup session={session} />;
-    case 'lobby':
-      return <Lobby session={session} />;
-    case 'join':
-      return <Join session={session} />;
-    case 'game':
-      return null;
-  }
+  const { screen, refusal } = useSession(session);
+  const Screen = { setup: Setup, lobby: Lobby, join: Join, game: null }[screen];
+  return (
+    <>
+      {refusal && (
+        <p className="notice" role="status">
+          {REFUSALS[refusal]}
+        </p>
+      )}
+      {Screen && <Screen session={session} />}
+    </>
+  );
 }

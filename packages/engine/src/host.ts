@@ -12,10 +12,12 @@ export interface Member {
   wins: number;
   /** The number of this member's latest move that has been dealt with. */
   ack: number;
+  /** Goes up when this member's turn comes, and whenever moves already on their way must not count any more. */
+  turn: number;
 }
 
 export function member(name: string, more: Partial<Member> = {}): Member {
-  return { name, bot: false, token: null, away: false, sub: false, wins: 0, ack: 0, ...more };
+  return { name, bot: false, token: null, away: false, sub: false, wins: 0, ack: 0, turn: 0, ...more };
 }
 
 export function publicly(m: Member): Person {
@@ -58,8 +60,12 @@ export class HostGame<State, Move> {
   play(seat: Seat, move: unknown): State[] | null {
     const legal = this.rules.moves(this.table.state, seat).find((m) => same(m, move));
     if (legal === undefined) return null;
+    const before = this.rules.turn(this.table.state);
     const { steps } = run(this.rules, this.table.state, seat, legal, { all: this.random });
     this.table.state = last(steps);
+    for (const next of this.rules.turn(this.table.state)) {
+      if (!before.includes(next)) this.table.members[next]!.turn++;
+    }
     for (const winner of this.rules.winners(this.table.state) ?? []) this.table.members[winner]!.wins++;
     return steps;
   }
@@ -67,5 +73,6 @@ export class HostGame<State, Move> {
   again() {
     const { members, options } = this.table;
     this.table.state = deal(this.rules as Rules<State, never>, members.length, options, this.random);
+    for (const m of members) m.turn++;
   }
 }

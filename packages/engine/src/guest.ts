@@ -23,6 +23,7 @@ export class GuestGame<State, Move> {
   private confirmed: State | null = null;
   private pending: Pending<Move>[] = [];
   private count = 0;
+  private turn = 0;
   /** The confirmed state plus the pending moves. */
   current: State | null = null;
   /** A pending move needs something only the host knows. */
@@ -33,7 +34,7 @@ export class GuestGame<State, Move> {
   }
 
   get unanswered(): Numbered<Move>[] {
-    return this.pending.map(({ n, move }) => ({ n, move }));
+    return this.pending.map(({ n, turn, move }) => ({ n, turn, move }));
   }
 
   moves(): Move[] {
@@ -43,14 +44,16 @@ export class GuestGame<State, Move> {
   act(move: Move): { message: Numbered<Move>; update: Update<State> } {
     const { steps, done } = run(this.rules, this.current!, this.seat, move, { only: this.seat });
     this.count++;
-    this.pending.push({ n: this.count, move, shown: steps.length });
+    const message = { n: this.count, turn: this.turn, move };
+    this.pending.push({ ...message, shown: steps.length });
     this.current = steps.at(-1) ?? this.current;
     this.waiting = !done;
-    return { message: { n: this.count, move }, update: { steps, jump: false } };
+    return { message, update: { steps, jump: false } };
   }
 
-  hear(news: { seat: Seat; ack: number; by: Seat | null; steps: State[] }): Update<State> {
+  hear(news: { seat: Seat; ack: number; turn: number; by: Seat | null; steps: State[] }): Update<State> {
     this.seat = news.seat;
+    this.turn = news.turn;
     this.count = Math.max(this.count, news.ack); // this page may have been reloaded
     this.confirmed = last(news.steps);
     const before = this.current;
@@ -70,7 +73,8 @@ export class GuestGame<State, Move> {
     let state = this.confirmed!;
     this.waiting = false;
     for (const p of this.pending) {
-      // The host will refuse a move that is no longer legal.
+      // The host will refuse a move from an earlier turn, or one that is no longer legal.
+      if (p.turn !== this.turn) continue;
       if (!this.rules.moves(state, this.seat).some((m) => same(m, p.move))) continue;
       const { steps, done } = run(this.rules, state, this.seat, p.move, { only: this.seat });
       p.shown = steps.length;

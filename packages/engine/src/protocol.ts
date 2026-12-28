@@ -11,6 +11,11 @@ export interface Person {
 
 export interface Numbered<Move> {
   n: number;
+  /**
+   * Which of this seat's turns the move was meant for. A move that arrives late could still be legal, but in
+   * another turn it is not what the player wanted.
+   */
+  turn: number;
   move: Move;
 }
 
@@ -28,12 +33,14 @@ export type ToGuest<State> =
       people: Person[];
       /** The number of this guest's latest move that the host has dealt with. */
       ack: number;
+      /** Which of this guest's turns it is. Goes into every move. */
+      turn: number;
       /** Whose move this shows, or null when it only brings the guest up to date. */
       by: Seat | null;
       steps: State[];
     }
   | { t: 'people'; people: Person[] }
-  | { t: 'no'; why: 'full' | 'started' | 'version' | 'removed' }
+  | { t: 'no'; why: 'full' | 'started' | 'version' | 'removed' | 'elsewhere' }
   | { t: 'bye' };
 
 /** One connection between two phones. Messages arrive in order or the link closes. */
@@ -80,8 +87,8 @@ export function readToHost(value: unknown): ToHost<unknown> | null {
       return token ? { t: 'hello', version, token: token.slice(0, 40), name: cleanName(name) } : null;
     }
     case 'move':
-      return typeof value.n === 'number' && Number.isSafeInteger(value.n)
-        ? { t: 'move', n: value.n, move: value.move }
+      return Number.isSafeInteger(value.n) && Number.isSafeInteger(value.turn)
+        ? { t: 'move', n: value.n as number, turn: value.turn as number, move: value.move }
         : null;
     case 'again':
     case 'leave':

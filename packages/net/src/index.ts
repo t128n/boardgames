@@ -53,7 +53,8 @@ export function createNetwork(settings: NetSettings = {}) {
         peer?.destroy();
         const mine = new Peer(peerId(room), peerOptions(settings));
         peer = mine;
-        const again = (ms: number) => setTimeout(() => !closed && peer === mine && open(), ms);
+        // A peer that never reached the server is gone. One that did keeps its guests, and reconnects below.
+        const again = (ms: number) => setTimeout(() => !closed && mine.destroyed && open(), ms);
         mine.on('open', () => {
           up.direct = true;
           status();
