@@ -31,13 +31,21 @@ const scoped = pages.map((p) => `[data-tile="${p.id}"]{${p.theme.replace(/:root\
         ))
       }
     </ul>
+    <p class="lead licences"><a href={link('licenses.txt')}>Open-source licences</a></p>
   </div>
 </Layout>
 
 <style>
   .lead {
-    margin: 0 4px 16px;
+    margin: 0 4px 14px;
     color: var(--page-ink);
+  }
+  .licences {
+    margin-top: 14px;
+  }
+  .lead a {
+    color: inherit;
+    font-size: 0.875rem;
   }
   .tiles {
     list-style: none;

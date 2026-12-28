@@ -57,3 +57,7 @@ Raise `version` in a game's rules when saved games or guests on the previous ver
 Phones connect directly over WebRTC. [PeerJS](https://peerjs.com) introduces them to each other. If that takes longer than three seconds, as it often does on mobile data, the game switches to a free public relay: [itty.ws](https://ittysockets.com), or the EMQX or HiveMQ test brokers. Messages through a relay are encrypted with a key made from the game code.
 
 To use your own servers, open the page with `?server=https://your-host:9000/` for a PeerJS server or `?relay=wss://your-broker/mqtt` for an MQTT broker. The invite link has to carry the same address.
+
+## Licences
+
+The libraries in the published site are listed in `apps/site/public/licenses.txt`.
