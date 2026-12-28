@@ -1,0 +1,133 @@
+import { type Browser, expect, type Page, test } from '@playwright/test';
+
+const PEER = 'http://127.0.0.1:9123/';
+const RELAY = 'ws://127.0.0.1:9124/mqtt';
+const ROUTES = {
+  direct: `?server=${PEER}&relay=`,
+  relay: `?relay-only&relay=${RELAY}`,
+  // Nothing listens there, so the game has to switch to the relay by itself.
+  'blocked direct': `?server=http://127.0.0.1:9199/&relay=${RELAY}`,
+};
+const GAMES = ['low-dozen', 'long-rows', 'true-tricks', 'clear-stack'];
+
+/** A phone of its own: separate storage, quick cards, and any script error fails the test. */
+async function phone(browser: Browser, errors: string[]): Promise<Page> {
+  const context = await browser.newContext();
+  await context.addInitScript(() => {
+    localStorage.setItem('boardgames-settings', JSON.stringify({ sound: true, fast: true }));
+  });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(error.message));
+  return page;
+}
+
+/** Taps something that is allowed right now, the way an impatient player would. */
+function tapSomething(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const usable = (selector: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>(selector)].filter(
+        (b) => b.offsetParent && !b.disabled,
+      );
+    const next = usable('.result .btn.main, .cover .btn')[0];
+    const all = usable('.stage button');
+    const button = next ?? all[Math.floor(Math.random() * all.length)];
+    button?.click();
+    return !!button;
+  });
+}
+
+const isOver = (page: Page) => page.getByText(/^(Winner|Tied for the win): /).isVisible();
+
+/** The computer finishes the game quickly, so that random taps do not have to. */
+async function playUntilOver(pages: Page[], each: (seconds: number) => Promise<void> = async () => {}) {
+  const start = Date.now();
+  while (!(await isOver(pages[0]!))) {
+    for (const page of pages) await tapSomething(page);
+    await each((Date.now() - start) / 1000);
+    await pages[0]!.waitForTimeout(25);
+  }
+}
+
+async function choose(page: Page, game: string) {
+  if (game === 'true-tricks') await page.getByLabel('Length').selectOption('5');
+}
+
+async function meet(browser: Browser, game: string, route: string, errors: string[]) {
+  const host = await phone(browser, errors);
+  const guest = await phone(browser, errors);
+  await host.goto(`${game}/${route}`);
+  await host.getByRole('button', { name: 'Invite other phones' }).click();
+  const code = await host.locator('.code').innerText();
+  if (game === 'true-tricks') await host.getByRole('button', { name: 'Add computer' }).click();
+  await choose(host, game);
+  await guest.goto(`${game}/${route}#join=${code}`);
+  await guest.getByLabel('Your name').fill('Ada');
+  await guest.getByRole('button', { name: 'Join' }).click();
+  await expect(guest.getByText("You're in")).toBeVisible({ timeout: 30_000 });
+  await host.getByRole('button', { name: 'Start game' }).click();
+  await expect(guest.locator('.stage')).toBeVisible();
+  return { host, guest };
+}
+
+for (const game of GAMES) {
+  test(`${game}: one phone, passed between two people and the computer`, async ({ browser }) => {
+    const errors: string[] = [];
+    const page = await phone(browser, errors);
+    await page.goto(`${game}/`);
+    await page.getByLabel('Type of player 2').selectOption('person');
+    await choose(page, game);
+    await page.getByRole('button', { name: 'Start game' }).click();
+    const secret = game === 'true-tricks' || game === 'clear-stack';
+    if (secret) await expect(page.getByText('Pass the phone, then show the cards.')).toBeVisible();
+    await playUntilOver([page]);
+    await page.getByRole('button', { name: 'Play again' }).click();
+    await expect(page.locator('.result')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test(`${game}: two phones, with both pages reloaded on the way`, async ({ browser }) => {
+    const errors: string[] = [];
+    const { host, guest } = await meet(browser, game, ROUTES.direct, errors);
+    const due = [
+      { after: 4, reload: guest },
+      { after: 10, reload: host },
+    ];
+    await playUntilOver([host, guest], async (seconds) => {
+      if (!due[0] || seconds < due[0].after) return;
+      await due.shift()!.reload.reload();
+      await expect(guest.locator('.stage')).toBeVisible({ timeout: 30_000 });
+      await expect(guest.getByText('Reconnecting')).toBeHidden({ timeout: 40_000 });
+    });
+    await expect(guest.locator('.result')).toBeVisible({ timeout: 20_000 });
+    expect(await guest.locator('.result table').innerText()).toBe(
+      await host.locator('.result table').innerText(),
+    );
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const route of ['relay', 'blocked direct'] as const) {
+  test(`two phones meet over the relay (${route})`, async ({ browser }) => {
+    const errors: string[] = [];
+    const { host, guest } = await meet(browser, 'long-rows', ROUTES[route], errors);
+    await playUntilOver([host, guest]);
+    await expect(guest.locator('.result')).toBeVisible({ timeout: 20_000 });
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the hub and the rules pages send no scripts', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') scripts.push(request.url());
+  });
+  await page.goto('');
+  await page.getByRole('link', { name: 'Low Dozen' }).click();
+  await expect(page.getByText("Who's playing?")).toBeVisible();
+  expect(scripts.length).toBeGreaterThan(0);
+  scripts.length = 0;
+  await page.goto('');
+  for (const game of GAMES) await page.goto(`${game}/rules/`);
+  expect(scripts).toEqual([]);
+});

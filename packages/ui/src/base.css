@@ -442,6 +442,12 @@ thead th {
 tbody th {
   font-weight: inherit;
 }
+/* The total stays in view when the table is wider than the phone. */
+tr > :last-child {
+  position: sticky;
+  right: 0;
+  background: var(--panel);
+}
 tbody .chip {
   width: 24px;
   height: 24px;
