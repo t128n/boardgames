@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
+  // Not .spec or .test, which bun test would pick up.
+  testMatch: '*.e2e.ts',
   timeout: 240_000,
   fullyParallel: true,
   workers: 2,
