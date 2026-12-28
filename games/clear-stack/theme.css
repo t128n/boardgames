@@ -1,1 +1,194 @@
-:root {}
+:root {
+  --page: #33201d;
+  --page-ink: #ffe6d6;
+  --ink: #2c1a1c;
+  --soft: #5d3a33;
+  --panel: #fff6ec;
+  --line: #6b3a2e55;
+  --go: #1d3f73;
+  --focus: #1d2f5c;
+  --win: #0b6a63;
+  --table: radial-gradient(ellipse at 50% 40%, #eda77f, #dc8a62 75%);
+  --table-shadow: inset 0 2px 0 #fff6, inset 0 -5px 0 #a4573a, 0 12px 26px #0006;
+  /* A card on the shared piles, in front of me and in my hand. */
+  --size: min(86px, max(62px, 10.4vh));
+}
+.card {
+  box-shadow: 0 1px 1px #3a100055, 0 3px 6px #3a100044;
+}
+.card text {
+  font-family: "Avenir Next", "Arial Black", Roboto, system-ui, sans-serif;
+  font-weight: 900;
+}
+.fanned {
+  display: flex;
+  --card: min(78px, 19vw);
+}
+.fanned .card {
+  margin: 0 -8px;
+}
+.fanned .card:nth-child(odd) {
+  transform: rotate(-5deg);
+}
+.fanned .card:nth-child(even) {
+  transform: rotate(4deg) translateY(-8px);
+}
+
+.card.hole {
+  display: grid;
+  place-items: center;
+  border: 2px dashed #7a3a2288;
+  box-shadow: none;
+  color: #6d2f1b;
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+.card.deep {
+  box-shadow: 2px 2px 0 #fff6ec, 3px 3px 0 #b88a70, 5px 5px 0 #fff6ec, 6px 6px 0 #b88a70, 8px 9px 8px
+    #3a100055;
+}
+.hold {
+  position: relative;
+  display: block;
+  width: var(--card);
+  aspect-ratio: 5 / 7;
+  padding: 0;
+  border: 0;
+  border-radius: 8% / 5.7%;
+  background: none;
+}
+.hold .card {
+  width: 100%;
+}
+button.card:not(:disabled):hover,
+button.hold:not(:disabled):hover {
+  transform: translateY(-4px);
+}
+.shared .goal,
+.own .goal {
+  box-shadow: 0 0 0 3px var(--go), 0 0 8px var(--go);
+  border-color: var(--go);
+}
+.own .on,
+.hand .on,
+.own .on:hover,
+.hand .on:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 0 0 3px var(--go), 0 10px 16px #3a100066;
+}
+.shared .drop-here .goal,
+.shared .drop-here.goal,
+.own .drop-here .goal {
+  transform: translateY(-5px);
+}
+
+.player {
+  position: relative;
+  background: #fff3;
+}
+.their-hand {
+  position: absolute;
+  inset: 0;
+  width: 34px;
+  height: 48px;
+  margin: auto;
+  visibility: hidden;
+}
+.player.now {
+  background: #fff6;
+}
+.who span:last-child {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  --card: 26px;
+}
+.line .hold {
+  margin-right: 6px;
+  --card: 34px;
+}
+
+.shared,
+.own,
+.hand {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  --card: var(--size);
+}
+.shared,
+.own {
+  align-items: flex-start;
+}
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.slot:first-child {
+  margin-right: 16px;
+}
+.under {
+  position: absolute;
+  inset: 0;
+}
+.own {
+  margin-top: 22px;
+}
+.fan {
+  --step: calc(var(--card) * 0.28);
+  position: relative;
+  width: var(--card);
+  height: calc(var(--card) * 1.4 + 3 * var(--step));
+}
+.fan .card {
+  position: absolute;
+  left: 0;
+}
+.hand {
+  align-items: center;
+  min-height: calc(var(--size) * 1.4);
+  margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --size: min(62px, 15.4vw);
+  }
+  .others {
+    margin-bottom: 8px;
+  }
+  .player {
+    padding: 5px 7px;
+  }
+  .line {
+    --card: 22px;
+  }
+  .line .hold {
+    --card: 30px;
+  }
+  .shared,
+  .own,
+  .hand {
+    gap: 7px;
+  }
+  .slot {
+    gap: 3px;
+    font-size: 0.72rem;
+  }
+  .slot:first-child {
+    margin-right: 8px;
+  }
+  .own {
+    margin-top: 14px;
+  }
+}
