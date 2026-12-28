@@ -5,6 +5,7 @@ export default defineConfig({
   timeout: 240_000,
   fullyParallel: true,
   workers: 2,
+  outputDir: '../../node_modules/.cache/e2e',
   reporter: 'list',
   use: {
     ...devices['Pixel 7'],

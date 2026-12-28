@@ -8,6 +8,8 @@ const ROUTES = {
   // Nothing listens there, so the game has to switch to the relay by itself.
   'blocked direct': `?server=http://127.0.0.1:9199/&relay=${RELAY}`,
 };
+/** Longer than it takes to notice a lost connection and make a new one. */
+const STALL = 30_000;
 const GAMES = ['low-dozen', 'long-rows', 'true-tricks', 'clear-stack'];
 
 /** A phone of its own: separate storage, quick cards, and any script error fails the test. */
@@ -22,7 +24,7 @@ async function phone(browser: Browser, errors: string[]): Promise<Page> {
 }
 
 /** Taps something that is allowed right now, the way an impatient player would. */
-function tapSomething(page: Page): Promise<boolean> {
+function tapSomething(page: Page): Promise<void> {
   return page.evaluate(() => {
     const usable = (selector: string) =>
       [...document.querySelectorAll<HTMLButtonElement>(selector)].filter(
@@ -30,19 +32,28 @@ function tapSomething(page: Page): Promise<boolean> {
       );
     const next = usable('.result .btn.main, .cover .btn')[0];
     const all = usable('.stage button');
-    const button = next ?? all[Math.floor(Math.random() * all.length)];
+    // Working on face-down cards is what ends a round of Low Dozen.
+    const hidden = all.filter((b) => b.ariaLabel?.includes('face down'));
+    const wanted = hidden.length && Math.random() < 0.7 ? hidden : all;
+    const button = next ?? wanted[Math.floor(Math.random() * wanted.length)];
     button?.click();
-    return !!button;
   });
 }
 
 const isOver = (page: Page) => page.getByText(/^(Winner|Tied for the win): /).isVisible();
 
-/** The computer finishes the game quickly, so that random taps do not have to. */
 async function playUntilOver(pages: Page[], each: (seconds: number) => Promise<void> = async () => {}) {
   const start = Date.now();
+  let table = '';
+  let moved = start;
   while (!(await isOver(pages[0]!))) {
     for (const page of pages) await tapSomething(page);
+    const now = await pages[0]!.locator('main').innerText();
+    if (now !== table) [table, moved] = [now, Date.now()];
+    if (Date.now() - moved > STALL) {
+      const shown = await Promise.all(pages.map((page) => page.locator('main').innerText()));
+      throw new Error(`The game stopped. The phones show: ${JSON.stringify(shown)}`);
+    }
     await each((Date.now() - start) / 1000);
     await pages[0]!.waitForTimeout(25);
   }

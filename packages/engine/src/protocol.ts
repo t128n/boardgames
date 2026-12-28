@@ -54,7 +54,7 @@ export interface Network {
 export interface HostEvents {
   arrive(link: Link): void;
   status(up: boolean, problem: Problem | null): void;
-  /** Someone else already uses this room name. */
+  /** The room name is in use, maybe still by this phone. Keeps trying until closed. */
   taken(): void;
 }
 

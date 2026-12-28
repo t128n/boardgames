@@ -249,7 +249,7 @@ export class Session<State, Move> {
       member(i === 0 && s.name === 'You' ? 'Host' : s.name.trim() || `Player ${i + 1}`),
     );
     this.refusal = null;
-    this.open(this.randomText(CODE_LENGTH));
+    this.openNew();
     this.changed();
   }
 
@@ -327,7 +327,16 @@ export class Session<State, Move> {
 
   // ---------- Inside: host ----------
 
-  private open(code: string) {
+  /** Opens a room with a new code, and picks another one if a different game has it. */
+  private openNew() {
+    this.open(this.randomText(CODE_LENGTH), () => {
+      if (this.links.size) return;
+      this.openNew();
+      this.changed();
+    });
+  }
+
+  private open(code: string, taken = () => {}) {
     this.close();
     this.role = 'host';
     this.code = code;
@@ -340,10 +349,7 @@ export class Session<State, Move> {
           this.problem = up ? null : problem;
           this.changed();
         },
-        taken: () => {
-          this.open(this.randomText(CODE_LENGTH));
-          this.changed();
-        },
+        taken,
       }),
     );
   }

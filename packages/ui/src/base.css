@@ -534,6 +534,19 @@ dialog::backdrop {
     font-size: 0.82rem;
   }
 }
+@media (max-width: 350px) {
+  .top .btn {
+    padding: 8px 6px;
+    font-size: 0.8rem;
+  }
+  .top .btn.icon {
+    width: 32px;
+    padding: 7px;
+  }
+  .top h1 {
+    font-size: 0.85rem;
+  }
+}
 @media (max-width: 460px) {
   .invite {
     flex-direction: column;

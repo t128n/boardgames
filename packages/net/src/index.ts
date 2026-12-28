@@ -35,7 +35,6 @@ export function createNetwork(settings: NetSettings = {}) {
     ) {
       let closed = false;
       let peer: Peer | null = null;
-      let everOpen = false;
       const up = { direct: false, relay: false };
       const status = (problem: Problem | null = null) => on.status(up.direct || up.relay, problem);
       const relay = canRelay
@@ -56,7 +55,7 @@ export function createNetwork(settings: NetSettings = {}) {
         peer = mine;
         const again = (ms: number) => setTimeout(() => !closed && peer === mine && open(), ms);
         mine.on('open', () => {
-          up.direct = everOpen = true;
+          up.direct = true;
           status();
         });
         mine.on('connection', (connection) => {
@@ -73,9 +72,9 @@ export function createNetwork(settings: NetSettings = {}) {
         mine.on('error', ({ type }) => {
           if (closed || peer !== mine) return;
           if (type === 'unavailable-id') {
-            // After a reload the server may still remember this page. Only a stranger's code is a reason to change.
-            if (everOpen || up.relay) again(2500);
-            else taken();
+            // Another game, or this page from before it was reloaded. The server forgets that one soon.
+            on.taken();
+            again(2500);
           } else if (type === 'browser-incompatible') {
             status('unsupported');
           } else if (SERVER_ERRORS.has(type)) {
@@ -84,11 +83,6 @@ export function createNetwork(settings: NetSettings = {}) {
             again(4000);
           }
         });
-      };
-      let refusals = 0;
-      const taken = () => {
-        if (++refusals < 4) setTimeout(() => !closed && open(), 2500);
-        else on.taken();
       };
       if (direct) open().catch(() => status('no-network'));
 
