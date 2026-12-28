@@ -1,0 +1,20 @@
+{
+  "name": "@boardgames/true-tricks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./rules": "./rules.ts",
+    "./table": "./table.tsx",
+    "./about": "./about.tsx",
+    "./theme.css": "./theme.css"
+  },
+  "dependencies": {
+    "@boardgames/engine": "workspace:*",
+    "@boardgames/ui": "workspace:*",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0"
+  }
+}

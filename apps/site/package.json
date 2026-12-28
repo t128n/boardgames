@@ -1,0 +1,30 @@
+{
+  "name": "@boardgames/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "types": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/react": "7.1.11",
+    "@boardgames/clear-stack": "workspace:*",
+    "@boardgames/engine": "workspace:*",
+    "@boardgames/long-rows": "workspace:*",
+    "@boardgames/low-dozen": "workspace:*",
+    "@boardgames/net": "workspace:*",
+    "@boardgames/true-tricks": "workspace:*",
+    "@boardgames/ui": "workspace:*",
+    "astro": "7.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.6",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^6.0.3"
+  }
+}

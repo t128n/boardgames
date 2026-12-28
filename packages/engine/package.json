@@ -1,0 +1,11 @@
+{
+  "name": "@boardgames/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/rules.ts",
+    "./session": "./src/session.ts",
+    "./testing": "./src/testing.ts"
+  }
+}
