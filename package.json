@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "bun run --cwd apps/site dev",
     "build": "bun run --cwd apps/site build",
-    "types": "tsc -p packages/engine && tsc -p packages/net && bun run --cwd apps/site types",
+    "types": "tsc -p packages/engine && tsc -p packages/net && tsc -p tsconfig.games.json && bun run --cwd apps/site types",
     "test": "bun test",
     "lint": "biome check",
     "check": "bun run lint && bun run types && bun test"

@@ -1,5 +1,5 @@
 import { Wire } from './link.ts';
-import { type Post, type Service, services } from './services.ts';
+import type { Post, Service } from './services.ts';
 
 /*
  * The relay carries the same messages as a direct link, but through free public services. Anyone can listen in
@@ -67,6 +67,7 @@ function readFrame(value: unknown): Frame | null {
 
 /** Listens as `me` on every service, and dials again when one drops. */
 function listen(
+  services: Service[],
   room: string,
   me: string,
   on: {
@@ -164,12 +165,17 @@ function relayWire(post: (frame: { n: number; message: unknown } | { end: 1 }) =
 
 type RelayWire = ReturnType<typeof relayWire>;
 
-export const canRelay = () => services.length > 0 && typeof crypto !== 'undefined' && !!crypto.subtle;
+/** Encryption is only available on pages served over https, or from this machine. */
+export const canEncrypt = () => typeof crypto !== 'undefined' && !!crypto.subtle;
 
-export function relayHost(room: string, on: { arrive(wire: Wire): void; status(up: boolean): void }) {
+export function relayHost(
+  services: Service[],
+  room: string,
+  on: { arrive(wire: Wire): void; status(up: boolean): void },
+) {
   const wires = new Map<string, RelayWire>();
   const up = new Set<Service>();
-  const line = listen(room, 'host', {
+  const line = listen(services, room, 'host', {
     up(service) {
       up.add(service);
       on.status(true);
@@ -201,11 +207,11 @@ export function relayHost(room: string, on: { arrive(wire: Wire): void; status(u
   return line;
 }
 
-export function relayGuest(room: string, on: { connected(wire: Wire): void }) {
+export function relayGuest(services: Service[], room: string, on: { connected(wire: Wire): void }) {
   const me = crypto.randomUUID();
   const wires = new Map<Service, { relay: RelayWire; open: boolean }>();
   let closed = false;
-  const line = listen(room, me, {
+  const line = listen(services, room, me, {
     up(service) {
       const relay = relayWire((f) => line.post(service, 'host', { ...f, from: me }));
       const entry = { relay, open: false };

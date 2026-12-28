@@ -1,0 +1,132 @@
+import type { Person, Snapshot } from '@boardgames/engine/session';
+import { useEffect } from 'react';
+import { Chip } from './chip.tsx';
+import type { GameView } from './game-view.ts';
+import { Stage } from './stage.tsx';
+import { type AnySession, useSession } from './use-session.ts';
+
+interface Props {
+  session: AnySession;
+  view: GameView<unknown, unknown>;
+}
+
+function names(people: Person[], seats: number[]) {
+  return seats.map((seat) => people[seat]?.name).join(', ');
+}
+
+function headline(snap: Snapshot<unknown, unknown>, session: AnySession, view: Props['view']): string {
+  const { state, winners, people, me, missing, moves, turn } = snap;
+  if (winners) return `${winners.length > 1 ? 'Tied for the win' : 'Winner'}: ${names(people, winners)}`;
+  if (!snap.linked) return 'Connection lost. Reconnecting…';
+  if (view.nextRound?.(state)) return 'The round is over';
+  if (moves.length) return view.prompt({ state, me, people, moves, act: (move) => session.act(move) });
+  if (missing.length) return `${names(people, missing)} lost the connection`;
+  const others = turn.filter((seat) => seat !== me);
+  // This player's own move is still playing, or the host has to answer.
+  if (!others.length) return ' ';
+  return `Waiting for ${names(people, others)}`;
+}
+
+/** What to do now, and what just happened. */
+export function Prompt({ session, view }: Props) {
+  const snap = useSession(session);
+  if (!snap.state || snap.covered) return null;
+  const mine = snap.moves.length > 0 && !snap.winners;
+  return (
+    <div className={`prompt${mine ? ' mine' : ''}`} role="status">
+      <p className="do">{headline(snap, session, view)}</p>
+      <p className="log">{view.log(snap.state, snap.people)}</p>
+      {snap.missing.length > 0 && (
+        <button type="button" className="btn" onClick={() => session.fillIn()}>
+          Let the computer play
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Hides the cards while the phone goes to the next player. */
+function Cover({ session, name }: { session: AnySession; name: string }) {
+  const { step } = useSession(session);
+  // Nothing moves behind the cover.
+  useEffect(() => session.played(step), [session, step]);
+  return (
+    <div className="cover">
+      <h2>Next: {name}</h2>
+      <p>Pass the phone, then show the cards.</p>
+      <button type="button" className="btn main" onClick={() => session.uncover()}>
+        Show my cards
+      </button>
+    </div>
+  );
+}
+
+export function PlayTable({ session, view }: Props) {
+  const snap = useSession(session);
+  const { state, me, people, moves, step, scene } = snap;
+  if (!state) return null;
+  if (snap.covered) return <Cover session={session} name={people[me]!.name} />;
+  return (
+    <Stage state={state} step={step} scene={scene} motion={view.motion} onPlayed={session.played}>
+      <view.Table state={state} me={me} people={people} moves={moves} act={(move) => session.act(move)} />
+    </Stage>
+  );
+}
+
+export function ScoreSheet({ session }: { session: AnySession }) {
+  const { score, people } = useSession(session);
+  if (!score) return null;
+  return (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            {score.head.map((title) => (
+              <th key={title} scope="col">
+                {title}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {score.rows.map((row) => (
+            <tr key={row.seat} className={row.win ? 'win' : undefined}>
+              <th scope="row">
+                <Chip seat={row.seat} name={people[row.seat]?.name ?? ''} />
+                {people[row.seat]?.name}
+              </th>
+              {row.cells.map((cell, i) => (
+                <td key={i}>{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The scores between rounds and at the end, with the button to go on. */
+export function Result({ session, view }: Props) {
+  const snap = useSession(session);
+  if (!snap.state || snap.covered) return null;
+  const next = view.nextRound?.(snap.state) ?? null;
+  if (!snap.winners && !next) return null;
+  const wins = snap.people.filter((p) => p.wins > 0);
+  return (
+    <section className="result" aria-label="Scores">
+      <ScoreSheet session={session} />
+      {snap.winners && wins.length > 0 && (
+        <p className="log">Games won: {wins.map((p) => `${p.name} ${p.wins}`).join(', ')}</p>
+      )}
+      <button
+        type="button"
+        className="btn main"
+        disabled={!snap.winners && !snap.moves.length}
+        onClick={() => (snap.winners ? session.again() : session.act(next))}
+      >
+        {snap.winners ? 'Play again' : 'Next round'}
+      </button>
+    </section>
+  );
+}

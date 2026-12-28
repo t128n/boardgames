@@ -1,0 +1,81 @@
+---
+import { link, type Page, pages } from '../../about.ts';
+import Prompt from '../../islands/Prompt.tsx';
+import Result from '../../islands/Result.tsx';
+import Scores from '../../islands/Scores.tsx';
+import Start from '../../islands/Start.tsx';
+import Table from '../../islands/Table.tsx';
+import Layout from '../../layouts/Layout.astro';
+import Rules from '../../layouts/Rules.astro';
+
+export const getStaticPaths = () => pages.map((page) => ({ params: { game: page.id }, props: page }));
+
+const { id, title, summary, theme, Hero, rules } = Astro.props as Page;
+---
+
+<Layout title={title} description={summary} theme={theme} screen="setup">
+  <div class="page" data-game={id}>
+    <header class="top">
+      <h1><a href={link()} title="All games">{title}</a></h1>
+      <button class="btn" type="button" commandfor="rules" command="show-modal">Rules</button>
+      <button class="btn" type="button" commandfor="scores" command="show-modal" data-when="game">Scores</button>
+      <button class="btn icon toggle" type="button" id="speed" aria-label="Double speed" data-when="game">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7ZM12 5l9 7-9 7Z"></path></svg>
+      </button>
+      <button class="btn icon toggle" type="button" id="sound" aria-label="Sound">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"></path><path d="M17 9q2 3 0 6M20 6q4 6 0 12"></path>
+        </svg>
+      </button>
+      <button class="btn" type="button" id="end" data-when="game">New</button>
+    </header>
+
+    <main>
+      <div class="hero" aria-hidden="true"><Hero /></div>
+      <div class="start"><Start client:only="react" game={id} /></div>
+      <Prompt client:only="react" game={id} />
+      <Result client:only="react" game={id} />
+      <Table client:only="react" game={id} />
+    </main>
+  </div>
+
+  <dialog id="rules">
+    <h2>Rules</h2>
+    <Rules rules={rules} />
+    <form method="dialog"><button class="btn main">Close</button></form>
+  </dialog>
+  <dialog id="scores">
+    <h2>Scores</h2>
+    <Scores client:only="react" game={id} />
+    <form method="dialog" class="row"><button class="btn main">Close</button></form>
+  </dialog>
+  <dialog id="ending">
+    <h2><span class="for-guest">Leave this game?</span><span class="for-host">End this game?</span></h2>
+    <p>
+      <span class="for-guest">You can come back with the same invite link.</span>
+      <span class="for-host">The game ends for everyone, and the scores will be lost.</span>
+    </p>
+    <form method="dialog" class="row">
+      <button class="btn main" value="yes">
+        <span class="for-guest">Leave</span><span class="for-host">End game</span>
+      </button>
+      <button class="btn" value="no">Keep playing</button>
+    </form>
+  </dialog>
+  <script>
+    import type { GameId } from '../../games.ts';
+    import { startPage } from '../../header.ts';
+
+    startPage(document.querySelector<HTMLElement>('[data-game]')!.dataset.game as GameId);
+  </script>
+</Layout>
+
+<style is:global>
+  .toggle[aria-pressed='false'] {
+    opacity: 0.45;
+  }
+  #ending[data-role='guest'] .for-host,
+  #ending:not([data-role='guest']) .for-guest {
+    display: none;
+  }
+</style>

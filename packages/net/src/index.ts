@@ -1,7 +1,7 @@
 import type { DataConnection, Peer, PeerOptions } from 'peerjs';
 import { type Link, Wire } from './link.ts';
-import { canRelay, relayGuest, relayHost } from './relay.ts';
-import { itty, mqtt, useServices } from './services.ts';
+import { canEncrypt, relayGuest, relayHost } from './relay.ts';
+import { itty, mqtt, publicServices } from './services.ts';
 
 export type { Link };
 
@@ -23,7 +23,8 @@ const GIVE_UP = 14_000;
 const peerId = (room: string) => `bg-${room}`;
 
 export function createNetwork(settings: NetSettings = {}) {
-  if (settings.relays) useServices(settings.relays.map((r) => (r.kind === 'itty' ? itty : mqtt)(r.url)));
+  const services = settings.relays?.map((r) => (r.kind === 'itty' ? itty : mqtt)(r.url)) ?? publicServices;
+  const canRelay = services.length > 0 && canEncrypt();
   const direct = !settings.relayOnly;
   const loadPeer = () => import('peerjs').then((m) => m.Peer);
 
@@ -37,8 +38,8 @@ export function createNetwork(settings: NetSettings = {}) {
       let everOpen = false;
       const up = { direct: false, relay: false };
       const status = (problem: Problem | null = null) => on.status(up.direct || up.relay, problem);
-      const relay = canRelay()
-        ? relayHost(room, {
+      const relay = canRelay
+        ? relayHost(services, room, {
             arrive: on.arrive,
             status: (isUp) => {
               up.relay = isUp;
@@ -136,9 +137,9 @@ export function createNetwork(settings: NetSettings = {}) {
           on.connected(watched(wire, () => again(500)));
         };
         const detour = () => {
-          if (done || chosen || relay || !canRelay()) return;
+          if (done || chosen || relay || !canRelay) return;
           viaRelay = true;
-          relay = relayGuest(room, { connected: use });
+          relay = relayGuest(services, room, { connected: use });
         };
         timers.push(
           setTimeout(detour, viaRelay ? 0 : DETOUR),
@@ -164,8 +165,8 @@ export function createNetwork(settings: NetSettings = {}) {
             if (done || chosen) return;
             if (type === 'peer-unavailable') on.problem('no-such-game');
             else if (type === 'browser-incompatible') on.problem('unsupported');
-            else if (!canRelay()) on.problem('no-network');
-            if (canRelay()) detour();
+            else if (!canRelay) on.problem('no-network');
+            if (canRelay) detour();
             else if (type !== 'browser-incompatible') again(2500);
           });
         };

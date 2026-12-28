@@ -1,0 +1,14 @@
+---
+import type { Page } from '../about.ts';
+
+const { rules } = Astro.props as Pick<Page, 'rules'>;
+---
+
+{
+  rules.map(({ Picture, text }) => (
+    <div class="rule">
+      <div aria-hidden="true"><Picture /></div>
+      <p>{text}</p>
+    </div>
+  ))
+}

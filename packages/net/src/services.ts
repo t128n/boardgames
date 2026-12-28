@@ -159,13 +159,9 @@ export function mqtt(url: string): Service {
   };
 }
 
-/** One working service is enough. Tests replace the list. */
-export let services: Service[] = [
+/** One working service is enough. */
+export const publicServices: Service[] = [
   itty('wss://itty.ws/c/'),
   mqtt('wss://broker.emqx.io:8084/mqtt'),
   mqtt('wss://broker.hivemq.com:8884/mqtt'),
 ];
-
-export function useServices(list: Service[]) {
-  services = list;
-}

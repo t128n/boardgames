@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "types": ["astro/client"]
+  },
+  "include": [".astro/types.d.ts", "src"],
+  "exclude": ["src/**/*.test.ts", "dist"]
+}

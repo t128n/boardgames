@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "lib": ["es2024", "dom", "dom.iterable"], "jsx": "react-jsx" },
+  "include": ["games/*/*.ts", "games/*/*.tsx", "packages/ui/src"],
+  "exclude": ["games/*/*.test.ts"]
+}

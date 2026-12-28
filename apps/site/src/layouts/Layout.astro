@@ -1,0 +1,27 @@
+---
+import '@boardgames/ui/base.css';
+
+interface Props {
+  title: string;
+  description: string;
+  theme?: string;
+  screen?: string;
+}
+const { title, description, theme, screen } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/icon.svg`} />
+    <slot name="head" />
+  </head>
+  <body data-screen={screen}>
+    {theme && <style is:inline set:html={theme} />}
+    <slot />
+  </body>
+</html>
