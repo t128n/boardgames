@@ -242,6 +242,16 @@ function Table(props: Props) {
 }
 
 function motion(from: State, to: State): Motion {
+  const shown = change(from, to);
+  // Nobody should miss that the round is about to end, or that their own last turn is over.
+  if (from.ender === null && to.ender !== null && !roundOver(to)) {
+    return { ...shown, hold: 1500, sound: 'yourTurn' };
+  }
+  if (from.current !== to.ender && to.current === to.ender && !roundOver(to)) return { ...shown, hold: 900 };
+  return shown;
+}
+
+function change(from: State, to: State): Motion {
   if (roundOver(from) && to.phase === 'reveal') {
     const flights = to.players.flatMap((p, seat) =>
       p.grid.map(
@@ -298,7 +308,6 @@ function log({ note, ender, ...state }: State, people: Props['people']): string 
     const lost = doubled ? " but didn't have the lowest score alone, so their points doubled" : '';
     return `${name(ender)} ended the round${lost}.`;
   }
-  const lastTurn = ender === null ? '' : ` Last turn: ${name(ender)} has no face-down cards.`;
   if (!note) return '';
   const v = signed(note.v);
   const text = () => {
@@ -318,7 +327,7 @@ function log({ note, ender, ...state }: State, people: Props['people']): string 
     }
   };
   const cleared = 'cleared' in note && note.cleared ? ' That cleared a column.' : '';
-  return `${name(note.seat)} ${text()}${cleared}${lastTurn}`;
+  return `${name(note.seat)} ${text()}${cleared}`;
 }
 
 export const view: GameView<State, Move> = {
@@ -326,7 +335,7 @@ export const view: GameView<State, Move> = {
   motion,
   log,
   prompt({ state, me }) {
-    const lastTurn = state.ender === null ? '' : 'Last turn. ';
+    const lastTurn = state.ender === null ? '' : 'Your last turn. ';
     switch (state.phase) {
       case 'reveal':
         return faceDown(state.players[me]!) === 12 ? 'Turn over two cards' : 'Turn over one more card';
@@ -337,6 +346,13 @@ export const view: GameView<State, Move> = {
       default:
         return 'Turn over one card';
     }
+  },
+  alert: ({ ender, ...state }, people, me) => {
+    if (ender === null || roundOver({ ender, ...state })) return null;
+    if (state.current === ender) return 'Everyone had their last turn';
+    return ender === me
+      ? 'You turned over all your cards. One last turn for everyone else'
+      : `${people[ender]?.name} turned over all cards. One last turn for everyone else`;
   },
   nextRound: (state) => (state.phase === 'paused' ? { t: 'next' } : null),
 };

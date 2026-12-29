@@ -125,12 +125,12 @@ export class Stage<State> extends Component<Props<State>> {
       return;
     }
     // The other parts of the page change in the same moment, and the table may get another size from that.
-    const { scale } = this;
+    const { scale, size } = this;
     const { step } = this.props;
     queueMicrotask(() => {
       if (!this.mounted || this.props.step !== step) return;
       this.fit(false);
-      if (this.scale !== scale) this.measureAgain(before);
+      if (this.scale !== scale || this.size.height !== size.height) this.measureAgain(before);
       void this.play(before);
     });
   }

@@ -246,6 +246,39 @@ for (const game of GAMES) {
   });
 }
 
+test('low-dozen: when a computer turns over its last card, you still get your last turn', async ({
+  browser,
+}) => {
+  const page = await phone(browser, []);
+  await page.goto('low-dozen/');
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await expect(page.locator('.stage')).toBeVisible();
+  // Mara has one face-down card left and moves next. After her come Otis and you.
+  await page.evaluate(() => {
+    const key = 'boardgames-low-dozen-game';
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    const { state } = saved.game;
+    const cards = (v: number, hidden: number) =>
+      Array.from({ length: 12 }, (_, i) => ({ v: v + (i % 5), up: i >= hidden }));
+    [cards(4, 2), cards(-2, 1), cards(4, 4)].forEach((grid, seat) => {
+      state.players[seat].grid = grid;
+    });
+    Object.assign(state, { phase: 'turn', current: 1, ender: null, starter: 0, held: null, note: null });
+    state.discard = [{ v: 12, up: true }];
+    state.deck.push({ v: 12, up: false });
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.goto('about:blank');
+  await page.goto('low-dozen/');
+  await expect(page.getByText('Mara turned over all cards. One last turn for everyone else')).toBeVisible();
+  await expect(page.getByText(/^Your last turn/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.result')).toBeHidden();
+  await page.getByRole('button', { name: 'Draw a card' }).click();
+  await page.locator('.mine .cell:not(:disabled)').first().click();
+  await expect(page.locator('.result')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^Mara ended the round/)).toBeVisible();
+});
+
 test('cards, dice and chips are heard', async ({ browser }) => {
   const errors: string[] = [];
   const page = await phone(browser, errors);

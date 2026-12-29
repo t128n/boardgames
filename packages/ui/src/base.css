@@ -384,6 +384,17 @@ select {
 .prompt .btn {
   margin-top: 8px;
 }
+.prompt .alert {
+  margin-top: 5px;
+  padding: 4px 14px;
+  border-radius: 14px;
+  background: var(--go);
+  color: var(--go-ink, #fff);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
 .log {
   color: var(--soft);
   font-size: 0.92rem;

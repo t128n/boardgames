@@ -31,10 +31,12 @@ export function Prompt({ session, view }: Props) {
   const snap = useSession(session);
   if (!snap.state || snap.covered) return null;
   const mine = snap.moves.length > 0 && !snap.winners;
+  const alert = view.alert?.(snap.state, snap.people, snap.me);
   return (
     <div className={`prompt${mine ? ' mine' : ''}`} role="status">
       <p className="do">{headline(snap, session, view)}</p>
       <p className="log">{view.log(snap.state, snap.people)}</p>
+      {alert && <p className="alert">{alert}</p>}
       {snap.missing.length > 0 && (
         <button type="button" className="btn" onClick={() => session.fillIn()}>
           Let the computer play
