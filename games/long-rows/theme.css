@@ -1,28 +1,29 @@
+/* Four routes across an old map. */
 :root {
-  --page: #23262e;
-  --page-ink: #eef0f5;
-  --ink: #23262e;
-  --soft: #565b69;
-  --panel: #fff;
-  --line: #23262e33;
-  --go: #23262e;
+  --page: #17324a;
+  --page-ink: #fbeecb;
+  --ink: #1c2b38;
+  --soft: #51584f;
+  --panel: #fffaf0;
+  --line: #1c2b3840;
+  --go: #17324a;
   --go-ink: #fff;
-  --focus: #23262e;
-  --win: #0b6f63;
-  --table: #eceff3;
-  --table-shadow: 0 12px 26px #0007;
+  --focus: #17324a;
+  --win: #0b6456;
+  --table: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='420' fill='none'%3E%3Cpath d='M-10 70Q60 30 120 80T250 70 370 110M-10 300Q70 250 150 300T370 280' stroke='%23c3dfda' stroke-width='16'/%3E%3Cg stroke='%23d9c793' stroke-width='2'%3E%3Cpath d='M250 170q30-30 60 0t-10 50-60-10 10-40ZM236 160q44-44 88 0t-14 74-88-14 14-60ZM30 160q20-20 44 0t-8 36-44-8 8-28ZM18 152q32-32 68 0t-12 56-68-12 12-44ZM90 370q24-24 52 0t-8 40-52-8 8-32Z'/%3E%3C/g%3E%3Cg fill='%238fbf8a'%3E%3Cpath d='M170 170l9 20h-18ZM188 178l8 18h-16ZM40 20l8 18H32ZM290 350l9 20h-18ZM308 344l9 20h-18Z'/%3E%3C/g%3E%3C/svg%3E") 50% 0 / cover no-repeat, #f4e6bf;
+  --table-shadow: inset 0 0 0 5px #fffaf0, inset 0 0 0 6px #c9b680, 0 12px 26px #0007;
 }
 [data-row="0"] {
-  --row: #c9402c;
+  --row: #c23325;
 }
 [data-row="1"] {
-  --row: #6c45bb;
+  --row: #5a45b8;
 }
 [data-row="2"] {
-  --row: #0d7a70;
+  --row: #0b7466;
 }
 [data-row="3"] {
-  --row: #94610a;
+  --row: #9a5a00;
 }
 
 .dice {
@@ -83,7 +84,8 @@
 
 .player {
   width: 150px;
-  background: #fff;
+  background: #fffaf0;
+  box-shadow: 0 1px 3px #0004;
 }
 .who span:last-child {
   color: var(--soft);
@@ -126,7 +128,8 @@
   padding: 9px 4px;
   margin-bottom: 8px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--row);
+  box-shadow: inset 0 0 0 2px #fffaf0, 0 2px 5px #0005;
 }
 .lane::before {
   content: "";
@@ -135,7 +138,8 @@
   height: 8px;
   margin-top: -4px;
   border-radius: 4px;
-  background: var(--row);
+  background: repeating-linear-gradient(90deg, #fffaf0 0 6px, #0000 6px 11px);
+  opacity: 0.6;
 }
 .lane.shut {
   opacity: 0.5;
@@ -146,22 +150,27 @@
   width: min(46px, calc(100% - 3px));
   aspect-ratio: 1;
   padding: 0;
-  border: 3px solid var(--row);
+  border: 0;
   border-radius: 50%;
-  background: #fff;
+  background: #fffaf0;
   color: var(--ink);
   font-weight: 800;
   font-size: 1.1rem;
   line-height: 1;
 }
 .stop.passed {
-  border-color: #c3c8d1;
-  color: #6d7380;
-  background: #f3f5f8;
+  color: #fffaf0;
+  background: color-mix(in srgb, var(--row) 72%, #000);
 }
 .stop.x {
-  background: var(--row);
-  color: #fff;
+  background: #1c2b38;
+  color: #fffaf0;
+}
+.traveller {
+  width: 68%;
+  height: 68%;
+  margin: auto;
+  color: #ffd84d;
 }
 .stop.fresh {
   animation: ink 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
@@ -190,9 +199,9 @@
   width: 34px;
   height: 34px;
   max-width: 100%;
-  border: 3px solid var(--row);
+  border: 0;
   border-radius: 9px;
-  background: #fff;
+  background: #fffaf0;
   color: var(--row);
 }
 .end svg {
@@ -200,8 +209,8 @@
   height: 18px;
 }
 .end.x {
-  background: var(--row);
-  color: #fff;
+  background: #ffd84d;
+  color: #1c2b38;
 }
 .misses {
   display: flex;
@@ -259,7 +268,6 @@
     margin-top: -3px;
   }
   .stop {
-    border-width: 2.5px;
     font-size: 0.86rem;
   }
   /* Easier to hit with a finger than it looks. */
@@ -271,7 +279,6 @@
   .end {
     width: 26px;
     height: 26px;
-    border-width: 2.5px;
     border-radius: 7px;
   }
   .end svg {

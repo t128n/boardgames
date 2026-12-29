@@ -1,20 +1,12 @@
-/* An original deck: each number has its own colour, and the darker colour fills the card higher as it grows. */
-const PAPER = '#fff8ee';
-const DARK = '#2a1530';
-const HUES: [string, string][] = [
-  ['#fffdf8', '#efe3d3'],
-  ['#e3d4fb', '#cbb2f4'],
-  ['#d9bcf6', '#bf95ec'],
-  ['#dda6ee', '#c67fdf'],
-  ['#ea9be0', '#d871c9'],
-  ['#f58fc6', '#e566a9'],
-  ['#e2559a', '#c43a80'],
-  ['#e64c78', '#c4325d'],
-  ['#ea5550', '#c73a36'],
-  ['#e8632d', '#c24a18'],
-  ['#cc5418', '#a43f0c'],
-  ['#a9431a', '#83300e'],
-  ['#7d2f1c', '#5a1d0f'],
+/* An original deck, a journey into the heat: night and lake are good, valleys fine, dunes poor, volcanoes bad.
+   The whole card has the colour of its group, so its worth shows before you read the number. */
+const PAPER = '#fffaf0';
+const INK = '#17212b';
+const FIELD = [
+  '#a9dcff', // lake
+  ...['#9ce5af', '#82da9b', '#69cd87', '#52c075'], // valley
+  ...['#ffe069', '#ffd346', '#ffc42b', '#ffb21a'], // dunes
+  ...['#e5533d', '#d43a33', '#bd252b', '#9e1524'], // volcano
 ];
 const STAR = 'M0-10L2.6-3.2 9.5-3.1 4 1.2 5.9 8.1 0 4.1-5.9 8.1-4 1.2-9.5-3.1-2.6-3.2Z';
 
@@ -50,38 +42,156 @@ function Figure({ v, x, y, size, width }: { v: number; x: number; y: number; siz
 }
 
 /** Tells a 6 from a 9 whichever way up the card is. */
-function Underline({ v, y, width }: { v: number; y: number; width: number }) {
+function Underline({ v, x, y, width }: { v: number; x: number; y: number; width: number }) {
   if (v !== 6 && v !== 9) return null;
-  return <rect x={50 - width / 2} y={y} width={width} height={width / 7} rx={width / 14} />;
+  return <rect x={x - width / 2} y={y} width={width} height={width / 7} rx={width / 14} />;
+}
+
+function Night({ v }: { v: number }) {
+  return (
+    <>
+      <path d="M81 14A15 15 0 1 0 90 38 13 13 0 0 1 81 14Z" fill="#ffd76a" />
+      <g fill="#fff">
+        <circle cx="42" cy="17" r="1.6" />
+        <circle cx="55" cy="29" r="1.2" />
+        <circle cx="15" cy="44" r="1.4" />
+      </g>
+      <path d="M0 116Q28 92 56 112T105 104V140H0Z" fill="#172c86" />
+      <path d="M0 126Q36 108 70 122T105 118V140H0Z" fill="#0f1f66" />
+      <g fill="#ffd76a">
+        {(v === -1 ? [40] : [28, 54]).map((x) => (
+          <path key={x} transform={`translate(${x} 112) scale(.95)`} d={STAR} />
+        ))}
+      </g>
+    </>
+  );
+}
+
+function Lake() {
+  return (
+    <>
+      <circle cx="74" cy="28" r="12" fill="#fff" />
+      <path d="M0 102L22 84 40 98 62 80 105 104V112H0Z" fill="#6aa9d8" />
+      <path d="M0 104H105V140H0Z" fill="#2e7dbd" />
+      <path
+        d="M18 114H48M56 114H70M30 123H64M12 131H40"
+        stroke="#bfe5ff"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
+const HILLS = [
+  { x: 24, y: 112, r: 34 },
+  { x: 80, y: 106, r: 32 },
+  { x: 52, y: 118, r: 36 },
+  { x: 96, y: 124, r: 34 },
+];
+const GREENS = ['#4aa866', '#37935a', '#267c4b', '#1c6a41'];
+
+function Valley({ v }: { v: number }) {
+  return (
+    <>
+      <circle cx="78" cy="25" r="10" fill="#fdf6c9" />
+      {HILLS.slice(0, v).map(({ x, y, r }, k) => (
+        <g key={x} fill={GREENS[k]}>
+          <circle cx={x} cy={y + 26} r={r} />
+          <path d={`M${x - 6} ${y - 3}L${x} ${y - 21} ${x + 6} ${y - 3}Z`} />
+          <rect x={x - 1.3} y={y - 4} width="2.6" height="7" />
+        </g>
+      ))}
+      <path d="M0 122Q50 112 105 124V140H0Z" fill="#165a36" />
+    </>
+  );
+}
+
+const SANDS = ['#f39c1f', '#e0820f', '#c96b08', '#ac5605'];
+
+function Dunes({ v }: { v: number }) {
+  return (
+    <>
+      <circle cx="50" cy="62" r="43" fill="#fff3b8" opacity=".75" />
+      {SANDS.slice(0, v - 4).map((sand, k) => {
+        const y = 98 - (v - 5) * 3 + k * 9;
+        const d =
+          k % 2
+            ? `M0 ${y + 8}Q30 ${y + 10} 62 ${y - 6}Q82 ${y + 8} 105 ${y + 6}`
+            : `M0 ${y + 4}Q18 ${y + 2} 36 ${y - 8}Q58 ${y + 8} 105 ${y + 6}`;
+        return <path key={sand} d={`${d}V140H0Z`} fill={sand} />;
+      })}
+      <path d="M0 124Q50 114 105 126V140H0Z" fill="#a04f04" />
+    </>
+  );
+}
+
+function Volcano({ v }: { v: number }) {
+  const top = 112 - (v - 8) * 6;
+  return (
+    <>
+      <g fill="#ffb52e">
+        {[
+          [17, 2],
+          [84, -4],
+          [24, -14],
+          [77, -18],
+        ]
+          .slice(0, v - 8)
+          .map(([x, y]) => (
+            <circle key={x} cx={x} cy={top - 10 + y!} r="3.4" />
+          ))}
+      </g>
+      <path d={`M-6 142L36 ${top}H64L106 142Z`} fill="#4b0a18" />
+      <path
+        d={`M36 ${top}H64L69 ${top + 9}Q65 ${top + 19} 61 ${top + 10}T54 ${top + 14}Q50 ${top + 30} 46 ${top + 13}T39 ${top + 12}Q35 ${top + 17} 31 ${top + 8.5}Z`}
+        fill="#ff8a1f"
+      />
+    </>
+  );
+}
+
+function Scene({ v }: { v: number }) {
+  if (v < 0) return <Night v={v} />;
+  if (v === 0) return <Lake />;
+  if (v < 5) return <Valley v={v} />;
+  return v < 9 ? <Dunes v={v} /> : <Volcano v={v} />;
 }
 
 /** `v` is null for a face-down card. Small cards show only a large number. */
 export function Face({ v }: { v: number | null }) {
   if (v === null) return <Back />;
-  const [light, dark] = v < 0 ? [DARK, '#43234c'] : HUES[v]!;
-  const ink = v < 0 ? '#ffc247' : v < 6 ? DARK : '#fff';
-  const level = v < 0 ? 112 : v === 0 ? 140 : 128 - v * 9.2;
-  const corner = <Figure v={v} x={v < 0 || v > 9 ? 18 : 14} y={24} size={18} width={20} />;
+  const field = v < 0 ? '#2948c4' : FIELD[v]!;
+  const ink = v < 0 || v > 8 ? '#fff' : INK;
+  const wide = v < 0 || v > 9;
+  const corner = (
+    <>
+      <Figure v={v} x={wide ? 20 : 16} y={26} size={20} width={22} />
+      <Underline v={v} x={16} y={29} width={11} />
+    </>
+  );
   return (
     <svg viewBox="0 0 100 140" aria-hidden="true">
       <rect width="100" height="140" rx="9" fill={PAPER} />
       <svg x="5" y="5" width="90" height="130" viewBox="5 5 90 130" aria-hidden="true">
-        <rect x="5" y="5" width="90" height="130" rx="6" fill={light} />
-        <path d={`M0 ${level}Q25 ${level - 13} 50 ${level}T100 ${level}V140H0Z`} fill={dark} />
-      </svg>
-      <g fill={ink}>
+        <rect x="5" y="5" width="90" height="130" rx="6" fill={field} />
         <g className="full">
+          <Scene v={v} />
+        </g>
+      </svg>
+      <g className="full">
+        <g fill={ink}>
           {corner}
-          <g transform="rotate(180 50 70)">{corner}</g>
-          <Figure v={v} x={50} y={92} size={64} width={66} />
-          <Underline v={v} y={99} width={34} />
-          {v < 0 && <path transform={`translate(${v === -1 ? 50 : 39} 113)`} d={STAR} />}
-          {v === -2 && <path transform="translate(61 113)" d={STAR} />}
+          <Figure v={v} x={50} y={84} size={62} width={66} />
+          <Underline v={v} x={50} y={90} width={32} />
         </g>
-        <g className="big">
-          <Figure v={v} x={50} y={98} size={80} width={80} />
-          <Underline v={v} y={107} width={44} />
+        <g fill="#fff" transform="rotate(180 50 70)">
+          {corner}
         </g>
+      </g>
+      <g className="big" fill={ink}>
+        <Figure v={v} x={50} y={98} size={84} width={82} />
+        <Underline v={v} x={50} y={107} width={44} />
       </g>
     </svg>
   );

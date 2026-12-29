@@ -78,6 +78,31 @@ function Dice({ state }: Props) {
   );
 }
 
+/** One traveller for each route. It stands on the last number you marked. */
+const TRAVELLERS = [
+  <path
+    key="train"
+    d="M3 7h9v-3h8v13H3ZM5 3h3v4H5ZM14.5 6.5v4h3v-4Z M7 17a2.3 2.3 0 1 0 .1 0ZM16 17a2.3 2.3 0 1 0 .1 0Z"
+  />,
+  <path
+    key="balloon"
+    d="M12 1.5a7.5 7.5 0 0 1 7.5 7.5c0 3.5-3 5.5-4.5 7.5H9c-1.5-2-4.5-4-4.5-7.5A7.5 7.5 0 0 1 12 1.5ZM9 18h6v4.5H9Z"
+  />,
+  <path key="ship" d="M11 2h2v3l6 7h-6v2h9l-3 7H5l-3-7h9V5Z" />,
+  <path
+    key="bus"
+    d="M2 5h18a2 2 0 0 1 2 2v11H2ZM4.5 8v4h4V8ZM10 8v4h4V8ZM15.5 8v4h4V8ZM7 16a2.5 2.5 0 1 0 .1 0ZM17 16a2.5 2.5 0 1 0 .1 0Z"
+  />,
+];
+
+function Traveller({ row }: { row: number }) {
+  return (
+    <svg className="traveller" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true">
+      {TRAVELLERS[row]}
+    </svg>
+  );
+}
+
 function Lane({ state, me, moves, act, row }: Props & { row: number }) {
   const p = state.players[me]!;
   const marked = p.rows[row]!;
@@ -99,7 +124,7 @@ function Lane({ state, me, moves, act, row }: Props & { row: number }) {
             aria-label={`${ROWS[row]} ${numberAt(row, i)}${x ? ', marked' : ''}`}
             onClick={() => move && act(move)}
           >
-            {numberAt(row, i)}
+            {x && i === last(marked) ? <Traveller row={row} /> : numberAt(row, i)}
           </button>
         );
       })}

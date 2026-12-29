@@ -1,5 +1,5 @@
 :root {
-  --page: #33201d;
+  --page: #2a1d3d;
   --page-ink: #ffe6d6;
   --ink: #2c1a1c;
   --soft: #5d3a33;
@@ -8,7 +8,7 @@
   --go: #1d3f73;
   --focus: #1d2f5c;
   --win: #0b6a63;
-  --table: radial-gradient(ellipse at 50% 40%, #eda77f, #dc8a62 75%);
+  --table: repeating-linear-gradient(0deg, #0000 0 78px, #7a3a2218 78px 81px), linear-gradient(#e9a27c, #d98862);
   --table-shadow: inset 0 2px 0 #fff6, inset 0 -5px 0 #a4573a, 0 12px 26px #0006;
   /* A card on the shared piles, in front of me and in my hand. */
   --size: min(86px, max(62px, 10.4vh));
@@ -149,7 +149,7 @@ button.hold:not(:disabled):hover {
   margin-top: 22px;
 }
 .fan {
-  --step: calc(var(--card) * 0.28);
+  --step: calc(var(--card) * 0.47);
   position: relative;
   width: var(--card);
   height: calc(var(--card) * 1.4 + 3 * var(--step));
