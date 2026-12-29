@@ -57,8 +57,8 @@ const VIEW = 'perspective(600px)';
 /** Where a dragged card was let go. Its flight starts there instead of at its place. */
 export const dropped = new Map<string, DOMRect>();
 
-/** Tables with many players on a small phone stop shrinking here. */
-const SMALLEST = 0.3;
+/** Only reached next to a long score table on a small phone. */
+const SMALLEST = 0.1;
 
 const middle = (box: DOMRect) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
 const still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;

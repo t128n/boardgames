@@ -78,6 +78,8 @@ async function meet(browser: Browser, game: string, route: string, errors: strin
   await guest.getByLabel('Your name').fill('Ada');
   await guest.getByRole('button', { name: 'Join' }).click();
   await expect(guest.getByText("You're in")).toBeVisible({ timeout: 30_000 });
+  // Someone who plays to win, or two random players could go on for a long time.
+  if (game === 'clear-stack') await host.getByRole('button', { name: 'Add computer' }).click();
   await host.getByRole('button', { name: 'Start game' }).click();
   await expect(guest.locator('.stage')).toBeVisible();
   return { host, guest };
@@ -94,6 +96,10 @@ for (const game of GAMES) {
     const secret = game === 'true-tricks' || game === 'clear-stack';
     if (secret) await expect(page.getByText('Pass the phone, then show the cards.')).toBeVisible();
     await playUntilOver([page]);
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 480 });
+    expect(await outside(page)).toEqual([]);
+    await page.setViewportSize(size);
     await page.getByRole('button', { name: 'Play again' }).click();
     await expect(page.locator('.result')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -134,8 +140,15 @@ for (const route of ['relay', 'blocked direct'] as const) {
 /** What sticks out of the screen, or makes the page scroll. */
 const outside = (page: Page) =>
   page.evaluate(async () => {
-    // The table refits while a frame is drawn, so look at a drawn one.
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    // The table refits just before a frame is painted. An observer made now runs after the table's own,
+    // so what follows is what a player sees.
+    await new Promise<void>((done) => {
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        done();
+      });
+      observer.observe(document.documentElement);
+    });
     const { scrollWidth, scrollHeight } = document.documentElement;
     const parts = document.querySelectorAll<HTMLElement>(
       '.top, .prompt, .stage button, .stage [role=img], .btn',

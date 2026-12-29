@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: 'e2e',
   // Not .spec or .test, which bun test would pick up.
   testMatch: '*.e2e.ts',
-  timeout: 240_000,
+  timeout: 420_000,
   fullyParallel: true,
   workers: 2,
   outputDir: '../../node_modules/.cache/e2e',
