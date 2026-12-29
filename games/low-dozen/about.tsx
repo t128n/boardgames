@@ -34,7 +34,7 @@ export const about: About = {
     { Picture: cards(7, 7, 7), text: 'Three equal cards in a column are cleared away.' },
     {
       Picture: cards(1, 0),
-      text: 'Once a player has no face-down cards, everyone else gets one more turn. Then all cards are turned over and added up. Columns no longer clear.',
+      text: 'Once a player has no face-down cards, everyone else gets one more turn. Then all cards are turned over and added up. Columns that turn out equal are still cleared.',
     },
     {
       Picture: cards(9, 9),

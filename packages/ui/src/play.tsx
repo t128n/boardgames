@@ -21,8 +21,8 @@ function headline(snap: Snapshot<unknown, unknown>, session: AnySession, view: P
   if (view.nextRound?.(state)) return 'The round is over';
   if (moves.length) return view.prompt({ state, me, people, moves, act: (move) => session.act(move) });
   if (missing.length) return `${names(people, missing)} lost the connection`;
-  // This player's own step is still playing, or the host has to answer.
-  if (turn.includes(me)) return ' ';
+  // This player's own step is still playing, or the host has to answer, or it is nobody's turn.
+  if (!turn.length || turn.includes(me)) return ' ';
   return `Waiting for ${names(people, turn)}`;
 }
 

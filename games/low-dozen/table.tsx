@@ -250,7 +250,26 @@ function motion(from: State, to: State): Motion {
     );
     return { flights, sound: 'shuffle' };
   }
-  if (roundOver(to)) return { hold: 700 };
+  const cleared = to.players.flatMap((p, seat) =>
+    [0, 1, 2, 3]
+      .filter((i) => from.players[seat]!.grid[i] && !p.grid[i])
+      .map((i) => ({ seat, cells: column(i), v: from.players[seat]!.grid[i]!.v! })),
+  );
+  const [first] = cleared;
+  if (first) {
+    const cards = cleared.flatMap(({ seat, cells }) => cells.map((i) => place(seat, i)));
+    const flights = cards.map((from, k): Flight => {
+      return { from, to: 'pile', show: k === cards.length - 1 ? 'in' : 'out', delay: 300 + k * 60 };
+    });
+    const label = {
+      at: place(first.seat, first.cells[1]!),
+      text: `${first.v > 0 ? '−' : '+'}${Math.abs(first.v * 3)}`,
+    };
+    return { flights, sound: 'good', ...(first.v !== 0 && { label }), ...(roundOver(to) && { hold: 700 }) };
+  }
+  if (roundOver(to)) return { hold: 300 };
+  // Everyone turns over their last cards. Time to look at them.
+  if (to.current === to.ender && to.players.every((p) => !faceDown(p))) return { hold: 900 };
   if (!from.held && to.held) return { flights: [{ from: 'deck', to: 'hand', show: 'in' }] };
   if (from.held && !to.held && to.phase === 'flip') {
     return { flights: [{ from: 'hand', to: 'pile', show: 'in' }] };
@@ -260,14 +279,6 @@ function motion(from: State, to: State): Motion {
   const before = from.players[seat]!.grid;
   const after = to.players[seat]!.grid;
   const changed = before.flatMap((c, i) => (c && (after[i]?.v !== c.v || after[i]?.up !== c.up) ? [i] : []));
-  if (changed.length === 3 && changed.every((i) => after[i] === null)) {
-    const v = before[changed[0]!]!.v!;
-    const flights = changed.map((i, k): Flight => {
-      return { from: place(seat, i), to: 'pile', show: k === 2 ? 'in' : 'out', delay: 300 + k * 60 };
-    });
-    const label = { at: place(seat, changed[1]!), text: `${v > 0 ? '−' : '+'}${Math.abs(v * 3)}` };
-    return { flights, sound: 'good', ...(v !== 0 && { label }) };
-  }
   const placed = changed[0];
   if (placed !== undefined && (from.phase === 'turn' || from.phase === 'drawn')) {
     return {
@@ -284,7 +295,7 @@ function log({ note, ender, ...state }: State, people: Props['people']): string 
   const name = (seat: Seat) => people[seat]?.name ?? '';
   if (roundOver({ note, ender, ...state }) && ender !== null) {
     const { doubled } = last(state.players[ender]!.scores);
-    const lost = doubled ? ' without the lowest score, so their points doubled' : '';
+    const lost = doubled ? " but didn't have the lowest score alone, so their points doubled" : '';
     return `${name(ender)} ended the round${lost}.`;
   }
   const lastTurn = ender === null ? '' : ` Last turn: ${name(ender)} has no face-down cards.`;
@@ -315,11 +326,12 @@ export const view: GameView<State, Move> = {
   motion,
   log,
   prompt({ state, me }) {
+    const lastTurn = state.ender === null ? '' : 'Last turn. ';
     switch (state.phase) {
       case 'reveal':
         return faceDown(state.players[me]!) === 12 ? 'Turn over two cards' : 'Turn over one more card';
       case 'turn':
-        return `Draw a card or take the ${signed(last(state.discard).v!)}`;
+        return `${lastTurn}Draw a card or take the ${signed(last(state.discard).v!)}`;
       case 'drawn':
         return `Swap the ${signed(state.held!.v!)} for one of your cards, or discard it`;
       default:

@@ -97,19 +97,27 @@ function place(state: State, t: 'take' | 'swap', i: number, card: Face, ctx: Ctx
   endTurn(state, i, ctx);
 }
 
+/** Three equal face-up cards. */
+function complete({ grid }: Player, i: number): boolean {
+  const cards = column(i).map((k) => grid[k]);
+  return cards.every((c) => c?.up && c.v === cards[0]!.v);
+}
+
+function clear(state: State, { grid }: Player, i: number) {
+  for (const k of column(i)) {
+    state.discard.push(grid[k]!);
+    grid[k] = null;
+  }
+}
+
 function endTurn(state: State, i: number, ctx: Ctx) {
   const p = state.players[state.current]!;
-  const cells = column(i);
-  const cards = cells.map((k) => p.grid[k]);
-  if (cards.every((c) => c?.up && c.v === cards[0]!.v)) {
+  if (complete(p, i)) {
     ctx.step();
-    for (const k of cells) {
-      state.discard.push(p.grid[k]!);
-      p.grid[k] = null;
-    }
+    clear(state, p, i);
     if (state.note && 'cleared' in state.note) {
       state.note.cleared = true;
-      state.note.cells = cells;
+      state.note.cells = column(i);
     }
   }
   if (state.ender === null && faceDown(p) === 0) state.ender = state.current;
@@ -121,6 +129,9 @@ function endTurn(state: State, i: number, ctx: Ctx) {
 function finishRound(state: State, ender: Seat, ctx: Ctx) {
   ctx.step();
   for (const p of state.players) for (const c of p.grid) if (c && !c.up) show(c, ctx);
+  // Turning over the last cards can complete a column too, and that one doesn't count either.
+  ctx.step();
+  for (const p of state.players) for (const i of [0, 1, 2, 3]) if (complete(p, i)) clear(state, p, i);
   const sums = state.players.map(showing);
   const beaten = sums.some((sum, seat) => seat !== ender && sum <= sums[ender]!);
   state.players.forEach((p, seat) => {
@@ -160,7 +171,9 @@ export const rules: Rules<State, Move> = {
 
   turn(state) {
     if (state.phase === 'over') return [];
-    return state.phase === 'paused' ? state.players.map((_, seat) => seat) : [state.current];
+    if (state.phase === 'paused') return state.players.map((_, seat) => seat);
+    // The round is over once it comes back to the player who ended it. The cards are being counted.
+    return state.current === state.ender ? [] : [state.current];
   },
 
   moves(state, seat) {
