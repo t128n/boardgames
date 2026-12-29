@@ -6,6 +6,7 @@ export interface Settings {
   fast: boolean;
 }
 
+// The site was called Board games when phones started saving under this name.
 const KEY = 'boardgames-settings';
 const listeners = new Set<() => void>();
 let current: Settings = { sound: true, fast: false };

@@ -1,5 +1,5 @@
-import { last, type Seat } from '@boardgames/engine';
-import { Chip, type GameView, type Motion, type TableProps } from '@boardgames/ui';
+import { last, type Seat } from '@tabletop/engine';
+import { Chip, type GameView, type Motion, type TableProps } from '@tabletop/ui';
 import { Die } from './dice.tsx';
 import { type Move, marks, numberAt, type Player, points, ROWS, type State } from './rules.ts';
 

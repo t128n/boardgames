@@ -1,5 +1,5 @@
 {
-  "name": "@boardgames/engine",
+  "name": "@tabletop/engine",
   "version": "0.0.0",
   "private": true,
   "type": "module",

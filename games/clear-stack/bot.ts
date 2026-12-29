@@ -1,4 +1,4 @@
-import { type Card, last, type Seat } from '@boardgames/engine';
+import { type Card, last, type Seat } from '@tabletop/engine';
 import { ANY, type Move, type Source, type State } from './rules.ts';
 
 /** The first card of the shortest way to make room for the stack card, saving any cards. */

@@ -1,5 +1,5 @@
 {
-  "name": "boardgames",
+  "name": "tabletop",
   "private": true,
   "type": "module",
   "workspaces": [

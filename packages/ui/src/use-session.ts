@@ -1,4 +1,4 @@
-import type { Session, Snapshot } from '@boardgames/engine/session';
+import type { Session, Snapshot } from '@tabletop/engine/session';
 import { useSyncExternalStore } from 'react';
 
 /** The parts of a page do not know which game they show, so the state and moves stay opaque here. */

@@ -1,4 +1,4 @@
-import { Result } from '@boardgames/ui';
+import { Result } from '@tabletop/ui';
 import { part } from './open.tsx';
 
 export default part(Result);

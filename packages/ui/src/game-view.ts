@@ -1,5 +1,5 @@
-import type { Seat } from '@boardgames/engine';
-import type { Person } from '@boardgames/engine/session';
+import type { Seat } from '@tabletop/engine';
+import type { Person } from '@tabletop/engine/session';
 import type { ComponentType } from 'react';
 import type { Motion } from './stage.tsx';
 

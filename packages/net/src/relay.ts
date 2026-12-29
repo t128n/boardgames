@@ -18,11 +18,11 @@ interface Secret {
 
 async function secretFor(room: string): Promise<Secret> {
   const password = await crypto.subtle.importKey('raw', encode(room), 'PBKDF2', false, ['deriveBits']);
-  const recipe = { name: 'PBKDF2', hash: 'SHA-256', salt: encode('boardgames relay'), iterations: 200_000 };
+  const recipe = { name: 'PBKDF2', hash: 'SHA-256', salt: encode('tabletop relay'), iterations: 200_000 };
   const bytes = new Uint8Array(await crypto.subtle.deriveBits(recipe, password, 384));
   const id = Array.from(bytes.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
   const key = await crypto.subtle.importKey('raw', bytes.slice(16), 'AES-GCM', false, ['encrypt', 'decrypt']);
-  return { room: `boardgames/${id}`, key };
+  return { room: `tabletop/${id}`, key };
 }
 
 const recipeFor = (topic: string, iv: Uint8Array<ArrayBuffer>) => ({

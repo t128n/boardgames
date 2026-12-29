@@ -1,4 +1,4 @@
-import type { Person, Snapshot } from '@boardgames/engine/session';
+import type { Person, Snapshot } from '@tabletop/engine/session';
 import { useEffect } from 'react';
 import { Chip } from './chip.tsx';
 import type { GameView } from './game-view.ts';

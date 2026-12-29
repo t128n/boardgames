@@ -10,7 +10,7 @@ You need [Bun](https://bun.sh) and Node 22.23 or later.
 
 ```sh
 bun install
-bun run dev      # the site, at http://localhost:4321/boardgames/
+bun run dev      # the site, at http://localhost:4321/tabletop/
 bun run check    # lint, types and unit tests
 bun run e2e      # builds the site and plays whole games in a browser
 ```

@@ -1,5 +1,5 @@
-import { last, type Seat } from '@boardgames/engine';
-import { Chip, type Flight, type GameView, type Motion, type TableProps } from '@boardgames/ui';
+import { last, type Seat } from '@tabletop/engine';
+import { Chip, type Flight, type GameView, type Motion, type TableProps } from '@tabletop/ui';
 import type { CSSProperties } from 'react';
 import { cardName, Face, SuitIcon, signed } from './cards.tsx';
 import { type Move, type Player, type State, SUITS, type TrickCard, winning } from './rules.ts';

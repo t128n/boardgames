@@ -1,4 +1,4 @@
-import type { Seat } from '@boardgames/engine';
+import type { Seat } from '@tabletop/engine';
 
 /** A player's colour with their initial. */
 export function Chip({ seat, name }: { seat: Seat; name: string }) {

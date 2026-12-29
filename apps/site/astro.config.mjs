@@ -4,7 +4,7 @@ import { offline } from './offline/index.mjs';
 
 export default defineConfig({
   site: 'https://t128n.github.io',
-  base: '/boardgames',
+  base: '/tabletop',
   trailingSlash: 'always',
   integrations: [react(), offline()],
 });

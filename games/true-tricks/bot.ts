@@ -1,4 +1,4 @@
-import { last, type Seat } from '@boardgames/engine';
+import { last, type Seat } from '@tabletop/engine';
 import { BLANK, CROWN, type Move, playable, type State, special, type TrickCard, winning } from './rules.ts';
 
 const PLAIN_ODDS = [0, 0, 0, 0, 0, 0, 0, 0.02, 0.05, 0.09, 0.16, 0.27, 0.42, 0.6];

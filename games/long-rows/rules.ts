@@ -1,4 +1,4 @@
-import { type Ctx, last, type Rules, type Seat } from '@boardgames/engine';
+import { type Ctx, last, type Rules, type Seat } from '@tabletop/engine';
 import { bot } from './bot.ts';
 
 export const ROWS = ['Coral', 'Violet', 'Teal', 'Ochre'];

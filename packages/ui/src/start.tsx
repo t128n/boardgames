@@ -1,4 +1,4 @@
-import { cleanCode, type Person, type Problem, type Refusal } from '@boardgames/engine/session';
+import { cleanCode, type Person, type Problem, type Refusal } from '@tabletop/engine/session';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Chip } from './chip.tsx';
 import { Cross } from './icons.tsx';

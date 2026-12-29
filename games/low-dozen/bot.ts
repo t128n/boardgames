@@ -1,4 +1,4 @@
-import { last, type Random, type Seat } from '@boardgames/engine';
+import { last, type Random, type Seat } from '@tabletop/engine';
 import { column, fullDeck, type Move, type Player, type State } from './rules.ts';
 
 type Grid = Player['grid'];

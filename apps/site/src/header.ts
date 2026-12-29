@@ -1,4 +1,4 @@
-import { settings, sounds } from '@boardgames/ui';
+import { settings, sounds } from '@tabletop/ui';
 import { type GameId, openGame } from './games.ts';
 
 /** The header buttons, and what the page does besides showing the game. Needs no React. */

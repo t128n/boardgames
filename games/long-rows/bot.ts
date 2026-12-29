@@ -1,4 +1,4 @@
-import { last, type Seat } from '@boardgames/engine';
+import { last, type Seat } from '@tabletop/engine';
 import { choices, type Move, type State } from './rules.ts';
 
 /** Marks the cell that skips the fewest numbers, and gives up more to avoid a miss. */

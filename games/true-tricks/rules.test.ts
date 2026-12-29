@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { checkRules } from '@boardgames/engine/testing';
+import { checkRules } from '@tabletop/engine/testing';
 import { rules } from './rules.ts';
 
 const GAMES = Number(process.env.GAMES ?? 200);

@@ -1,6 +1,6 @@
-import type { Rules } from '@boardgames/engine';
-import { Session } from '@boardgames/engine/session';
-import type { AnySession, GameView } from '@boardgames/ui';
+import type { Rules } from '@tabletop/engine';
+import { Session } from '@tabletop/engine/session';
+import type { AnySession, GameView } from '@tabletop/ui';
 import { deviceFor } from './device.ts';
 
 interface Entry {
@@ -22,20 +22,20 @@ function game<State, Move>(entry: {
 /** Every game on the site. Adding one takes a line here and a line in about.ts. */
 export const games = {
   'low-dozen': game({
-    rules: () => import('@boardgames/low-dozen/rules'),
-    view: () => import('@boardgames/low-dozen/table'),
+    rules: () => import('@tabletop/low-dozen/rules'),
+    view: () => import('@tabletop/low-dozen/table'),
   }),
   'long-rows': game({
-    rules: () => import('@boardgames/long-rows/rules'),
-    view: () => import('@boardgames/long-rows/table'),
+    rules: () => import('@tabletop/long-rows/rules'),
+    view: () => import('@tabletop/long-rows/table'),
   }),
   'true-tricks': game({
-    rules: () => import('@boardgames/true-tricks/rules'),
-    view: () => import('@boardgames/true-tricks/table'),
+    rules: () => import('@tabletop/true-tricks/rules'),
+    view: () => import('@tabletop/true-tricks/table'),
   }),
   'clear-stack': game({
-    rules: () => import('@boardgames/clear-stack/rules'),
-    view: () => import('@boardgames/clear-stack/table'),
+    rules: () => import('@tabletop/clear-stack/rules'),
+    view: () => import('@tabletop/clear-stack/table'),
   }),
 };
 

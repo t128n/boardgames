@@ -1,4 +1,4 @@
-import { type Card, type Ctx, last, type Rules, type Seat, shuffle } from '@boardgames/engine';
+import { type Card, type Ctx, last, type Rules, type Seat, shuffle } from '@tabletop/engine';
 import { bot } from './bot.ts';
 
 export interface Face extends Card {

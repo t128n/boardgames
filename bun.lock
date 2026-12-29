@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "boardgames",
+      "name": "tabletop",
       "devDependencies": {
         "@biomejs/biome": "2.6.12",
         "@types/bun": "^1.3.0",
@@ -11,17 +11,17 @@
       },
     },
     "apps/site": {
-      "name": "@boardgames/site",
+      "name": "@tabletop/site",
       "version": "0.0.0",
       "dependencies": {
         "@astrojs/react": "7.1.11",
-        "@boardgames/clear-stack": "workspace:*",
-        "@boardgames/engine": "workspace:*",
-        "@boardgames/long-rows": "workspace:*",
-        "@boardgames/low-dozen": "workspace:*",
-        "@boardgames/net": "workspace:*",
-        "@boardgames/true-tricks": "workspace:*",
-        "@boardgames/ui": "workspace:*",
+        "@tabletop/clear-stack": "workspace:*",
+        "@tabletop/engine": "workspace:*",
+        "@tabletop/long-rows": "workspace:*",
+        "@tabletop/low-dozen": "workspace:*",
+        "@tabletop/net": "workspace:*",
+        "@tabletop/true-tricks": "workspace:*",
+        "@tabletop/ui": "workspace:*",
         "astro": "7.5.3",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -38,11 +38,11 @@
       },
     },
     "games/clear-stack": {
-      "name": "@boardgames/clear-stack",
+      "name": "@tabletop/clear-stack",
       "version": "0.0.0",
       "dependencies": {
-        "@boardgames/engine": "workspace:*",
-        "@boardgames/ui": "workspace:*",
+        "@tabletop/engine": "workspace:*",
+        "@tabletop/ui": "workspace:*",
         "react": "19.3.1",
       },
       "devDependencies": {
@@ -50,11 +50,11 @@
       },
     },
     "games/long-rows": {
-      "name": "@boardgames/long-rows",
+      "name": "@tabletop/long-rows",
       "version": "0.0.0",
       "dependencies": {
-        "@boardgames/engine": "workspace:*",
-        "@boardgames/ui": "workspace:*",
+        "@tabletop/engine": "workspace:*",
+        "@tabletop/ui": "workspace:*",
         "react": "19.3.1",
       },
       "devDependencies": {
@@ -62,11 +62,11 @@
       },
     },
     "games/low-dozen": {
-      "name": "@boardgames/low-dozen",
+      "name": "@tabletop/low-dozen",
       "version": "0.0.0",
       "dependencies": {
-        "@boardgames/engine": "workspace:*",
-        "@boardgames/ui": "workspace:*",
+        "@tabletop/engine": "workspace:*",
+        "@tabletop/ui": "workspace:*",
         "react": "19.3.1",
       },
       "devDependencies": {
@@ -74,11 +74,11 @@
       },
     },
     "games/true-tricks": {
-      "name": "@boardgames/true-tricks",
+      "name": "@tabletop/true-tricks",
       "version": "0.0.0",
       "dependencies": {
-        "@boardgames/engine": "workspace:*",
-        "@boardgames/ui": "workspace:*",
+        "@tabletop/engine": "workspace:*",
+        "@tabletop/ui": "workspace:*",
         "react": "19.3.1",
       },
       "devDependencies": {
@@ -86,21 +86,21 @@
       },
     },
     "packages/engine": {
-      "name": "@boardgames/engine",
+      "name": "@tabletop/engine",
       "version": "0.0.0",
     },
     "packages/net": {
-      "name": "@boardgames/net",
+      "name": "@tabletop/net",
       "version": "0.0.0",
       "dependencies": {
         "peerjs": "1.5.5",
       },
     },
     "packages/ui": {
-      "name": "@boardgames/ui",
+      "name": "@tabletop/ui",
       "version": "0.0.0",
       "dependencies": {
-        "@boardgames/engine": "workspace:*",
+        "@tabletop/engine": "workspace:*",
         "qrcode-generator": "2.0.4",
         "react": "19.3.1",
       },
@@ -188,21 +188,21 @@
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.12", "", { "os": "win32", "cpu": "x64" }, "sha512-qhKrlRlhBo0gnkcWEgewBMBnq9Czv79vZvywR6PtVPO72KLdLF5pjsL+tOSSxXeCtHCCjObsEg+RLjF3L33sNw=="],
 
-    "@boardgames/clear-stack": ["@boardgames/clear-stack@workspace:games/clear-stack"],
+    "@tabletop/clear-stack": ["@tabletop/clear-stack@workspace:games/clear-stack"],
 
-    "@boardgames/engine": ["@boardgames/engine@workspace:packages/engine"],
+    "@tabletop/engine": ["@tabletop/engine@workspace:packages/engine"],
 
-    "@boardgames/long-rows": ["@boardgames/long-rows@workspace:games/long-rows"],
+    "@tabletop/long-rows": ["@tabletop/long-rows@workspace:games/long-rows"],
 
-    "@boardgames/low-dozen": ["@boardgames/low-dozen@workspace:games/low-dozen"],
+    "@tabletop/low-dozen": ["@tabletop/low-dozen@workspace:games/low-dozen"],
 
-    "@boardgames/net": ["@boardgames/net@workspace:packages/net"],
+    "@tabletop/net": ["@tabletop/net@workspace:packages/net"],
 
-    "@boardgames/site": ["@boardgames/site@workspace:apps/site"],
+    "@tabletop/site": ["@tabletop/site@workspace:apps/site"],
 
-    "@boardgames/true-tricks": ["@boardgames/true-tricks@workspace:games/true-tricks"],
+    "@tabletop/true-tricks": ["@tabletop/true-tricks@workspace:games/true-tricks"],
 
-    "@boardgames/ui": ["@boardgames/ui@workspace:packages/ui"],
+    "@tabletop/ui": ["@tabletop/ui@workspace:packages/ui"],
 
     "@bruits/satteri-android-arm64": ["@bruits/satteri-android-arm64@0.11.7", "", { "os": "android", "cpu": "arm64" }, "sha512-ej+1rIKs+yb6/OtcIe1SO22OXjJV0qqUopl5VNZF8Sqc/Pj4m1DXoqBQsPxW5OUYYiDUymIy6hnnn8M78VYk2w=="],
 

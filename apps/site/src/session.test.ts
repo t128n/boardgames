@@ -1,16 +1,10 @@
 import { expect, test } from 'bun:test';
-import { rules as clearStack } from '@boardgames/clear-stack/rules';
-import { type Rules, same, seeded } from '@boardgames/engine';
-import {
-  type HostEvents,
-  type JoinEvents,
-  type Link,
-  type Network,
-  Session,
-} from '@boardgames/engine/session';
-import { rules as longRows } from '@boardgames/long-rows/rules';
-import { rules as lowDozen } from '@boardgames/low-dozen/rules';
-import { rules as trueTricks } from '@boardgames/true-tricks/rules';
+import { rules as clearStack } from '@tabletop/clear-stack/rules';
+import { type Rules, same, seeded } from '@tabletop/engine';
+import { type HostEvents, type JoinEvents, type Link, type Network, Session } from '@tabletop/engine/session';
+import { rules as longRows } from '@tabletop/long-rows/rules';
+import { rules as lowDozen } from '@tabletop/low-dozen/rules';
+import { rules as trueTricks } from '@tabletop/true-tricks/rules';
 
 /** A clock that only moves when told to. */
 class Clock {

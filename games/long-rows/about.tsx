@@ -1,4 +1,4 @@
-import type { About } from '@boardgames/ui';
+import type { About } from '@tabletop/ui';
 import { Die } from './dice.tsx';
 
 type Shown = [value: number, row: number | null];

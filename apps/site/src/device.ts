@@ -1,5 +1,5 @@
-import type { Device } from '@boardgames/engine/session';
-import { settings } from '@boardgames/ui';
+import type { Device } from '@tabletop/engine/session';
+import { settings } from '@tabletop/ui';
 
 function read(key: string): unknown {
   try {
@@ -38,11 +38,12 @@ export function deviceFor(id: string): Device {
       return () => clearTimeout(timer);
     },
     store: {
+      // The site's first name. Changing it would lose everyone's saved games.
       read: (key) => read(`boardgames-${id}-${key}`) ?? (key === 'game' ? firstVersion(id) : null),
       write: (key, value) => write(`boardgames-${id}-${key}`, value),
     },
     async network() {
-      const { createNetwork } = await import('@boardgames/net');
+      const { createNetwork } = await import('@tabletop/net');
       return createNetwork(networkSettings());
     },
   };

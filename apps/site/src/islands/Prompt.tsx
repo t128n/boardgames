@@ -1,4 +1,4 @@
-import { Prompt } from '@boardgames/ui';
+import { Prompt } from '@tabletop/ui';
 import { part } from './open.tsx';
 
 export default part(Prompt);

@@ -1,6 +1,6 @@
 /* Keeps a copy of the whole site on the phone, so the games open without a connection.
    The build puts FILES and VERSION in front of this. */
-const PREFIX = 'boardgames-';
+const PREFIX = 'tabletop-';
 const NAME = PREFIX + VERSION;
 /** How long a slow connection may hold up a page that is already on the phone. */
 const PATIENCE = 3000;

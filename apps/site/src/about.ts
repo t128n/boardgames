@@ -1,16 +1,16 @@
-import type { About } from '@boardgames/ui';
+import type { About } from '@tabletop/ui';
 import type { GameId } from './games.ts';
 
 /* Only used while the site is built. Importing this from a browser script would ship every game's pictures. */
 
-import { about as clearStack } from '@boardgames/clear-stack/about';
-import clearStackTheme from '@boardgames/clear-stack/theme.css?raw';
-import { about as longRows } from '@boardgames/long-rows/about';
-import longRowsTheme from '@boardgames/long-rows/theme.css?raw';
-import { about as lowDozen } from '@boardgames/low-dozen/about';
-import lowDozenTheme from '@boardgames/low-dozen/theme.css?raw';
-import { about as trueTricks } from '@boardgames/true-tricks/about';
-import trueTricksTheme from '@boardgames/true-tricks/theme.css?raw';
+import { about as clearStack } from '@tabletop/clear-stack/about';
+import clearStackTheme from '@tabletop/clear-stack/theme.css?raw';
+import { about as longRows } from '@tabletop/long-rows/about';
+import longRowsTheme from '@tabletop/long-rows/theme.css?raw';
+import { about as lowDozen } from '@tabletop/low-dozen/about';
+import lowDozenTheme from '@tabletop/low-dozen/theme.css?raw';
+import { about as trueTricks } from '@tabletop/true-tricks/about';
+import trueTricksTheme from '@tabletop/true-tricks/theme.css?raw';
 
 export interface Page extends About {
   id: GameId;

@@ -1,4 +1,4 @@
-import type { About } from '@boardgames/ui';
+import type { About } from '@tabletop/ui';
 import { Face } from './cards.tsx';
 
 const cards =

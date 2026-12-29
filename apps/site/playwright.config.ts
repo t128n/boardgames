@@ -11,12 +11,12 @@ export default defineConfig({
   reporter: 'list',
   use: {
     ...devices['Pixel 7'],
-    baseURL: 'http://127.0.0.1:4173/boardgames/',
+    baseURL: 'http://127.0.0.1:4173/tabletop/',
     launchOptions: { ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }) },
   },
   webServer: {
     command: 'node e2e/services.mjs',
-    url: 'http://127.0.0.1:4173/boardgames/',
+    url: 'http://127.0.0.1:4173/tabletop/',
     reuseExistingServer: true,
   },
 });

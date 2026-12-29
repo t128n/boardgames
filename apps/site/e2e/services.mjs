@@ -15,7 +15,7 @@ new WebSocketServer({ server: http }).on('connection', (socket, request) => {
 http.listen(9124, '127.0.0.1');
 
 // The built site, served the way GitHub Pages does.
-const BASE = '/boardgames/';
+const BASE = '/tabletop/';
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
 createServer(async (request, response) => {
   const { pathname } = new URL(request.url, 'http://localhost');
