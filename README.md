@@ -47,6 +47,10 @@ Astro renders the pages. React runs the parts that follow the game: setup and lo
 
 The build ends by writing `sw.js`, a service worker that keeps a copy of every file (`apps/site/offline`). Pages still come from the network first, so phones in one game run the same version. The copy is used when there is no connection, or when it takes longer than three seconds.
 
+### Fitting the screen
+
+A game page is exactly as tall as the screen and never scrolls. `Stage` gives the table the space that is left and scales it down when it is too tall, so give cards sizes in pixels, not in percent of the page. The browser tests play with a full table at several screen sizes and fail when anything leaves the screen.
+
 ## Add a game
 
 1. Copy a folder in `games/` and give the package its own name.

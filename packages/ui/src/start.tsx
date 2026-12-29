@@ -70,29 +70,31 @@ function Setup({ session }: { session: AnySession }) {
   return (
     <>
       <h2>Who's playing?</h2>
-      {seats.map((s, i) => (
-        <Seat key={i} seat={i} name={s.name}>
-          <input
-            value={s.name}
-            maxLength={14}
-            aria-label={`Name of player ${i + 1}`}
-            onChange={(e) => change(i, { name: e.target.value })}
-          />
-          <select
-            value={s.bot ? 'bot' : 'person'}
-            aria-label={`Type of player ${i + 1}`}
-            onChange={(e) => change(i, { bot: e.target.value === 'bot' })}
-          >
-            <option value="person">Person</option>
-            <option value="bot">Computer</option>
-          </select>
-          <RemoveButton
-            name={s.name}
-            disabled={seats.length <= min}
-            onClick={() => session.setSeats(seats.filter((_, k) => k !== i))}
-          />
-        </Seat>
-      ))}
+      <div className="seats">
+        {seats.map((s, i) => (
+          <Seat key={i} seat={i} name={s.name}>
+            <input
+              value={s.name}
+              maxLength={14}
+              aria-label={`Name of player ${i + 1}`}
+              onChange={(e) => change(i, { name: e.target.value })}
+            />
+            <select
+              value={s.bot ? 'bot' : 'person'}
+              aria-label={`Type of player ${i + 1}`}
+              onChange={(e) => change(i, { bot: e.target.value === 'bot' })}
+            >
+              <option value="person">Person</option>
+              <option value="bot">Computer</option>
+            </select>
+            <RemoveButton
+              name={s.name}
+              disabled={seats.length <= min}
+              onClick={() => session.setSeats(seats.filter((_, k) => k !== i))}
+            />
+          </Seat>
+        ))}
+      </div>
       <OptionList session={session} />
       <div className="row">
         <button
@@ -200,13 +202,15 @@ function Lobby({ session }: { session: AnySession }) {
       <p className="note" role="status">
         {problem ? PROBLEMS[problem] : linked ? '' : 'Connecting…'}
       </p>
-      {people.map((p, i) => (
-        <Seat key={i} seat={i} name={p.name}>
-          <b>{p.name}</b>
-          <span>{status(p)}</span>
-          <RemoveButton name={p.name} onClick={() => session.remove(i)} />
-        </Seat>
-      ))}
+      <div className="seats">
+        {people.map((p, i) => (
+          <Seat key={i} seat={i} name={p.name}>
+            <b>{p.name}</b>
+            <span>{status(p)}</span>
+            <RemoveButton name={p.name} onClick={() => session.remove(i)} />
+          </Seat>
+        ))}
+      </div>
       <OptionList session={session} />
       <div className="row">
         <button type="button" className="btn" onClick={() => session.leave()}>
@@ -249,11 +253,13 @@ function Join({ session }: { session: AnySession }) {
         <p className="note" role="status">
           {problem ? PROBLEMS[problem] : news}
         </p>
-        {people.map((p, i) => (
-          <Seat key={i} seat={i} name={p.name}>
-            <b>{p.name}</b>
-          </Seat>
-        ))}
+        <div className="seats">
+          {people.map((p, i) => (
+            <Seat key={i} seat={i} name={p.name}>
+              <b>{p.name}</b>
+            </Seat>
+          ))}
+        </div>
         <div className="row">{back}</div>
       </>
     );

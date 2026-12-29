@@ -107,6 +107,10 @@ button.hold:not(:disabled):hover {
   gap: 4px;
   --card: 26px;
 }
+.line > * {
+  flex: 0 1 var(--card);
+  min-width: 0;
+}
 .line .hold {
   margin-right: 6px;
   --card: 34px;
@@ -160,7 +164,7 @@ button.hold:not(:disabled):hover {
   margin-top: 16px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) {
   :root {
     --size: min(62px, 15.4vw);
   }
@@ -190,5 +194,29 @@ button.hold:not(:disabled):hover {
   }
   .own {
     margin-top: 14px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .stage {
+    display: grid;
+    grid-template: auto auto / minmax(0, 1fr) minmax(0, 1fr);
+    align-content: space-evenly;
+    gap: 8px 16px;
+    --size: 56px;
+  }
+  .others {
+    grid-area: 1 / 1;
+    align-content: center;
+  }
+  .shared {
+    grid-area: 2 / 1;
+  }
+  .own {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+  .hand {
+    grid-area: 2 / 2;
+    margin: 0;
   }
 }

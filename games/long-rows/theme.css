@@ -114,6 +114,7 @@
   margin: 6px 0 10px;
 }
 .sheet {
+  width: 100%;
   max-width: 760px;
   margin: 0 auto;
 }
@@ -226,9 +227,9 @@
   color: #fff;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) {
   .player {
-    width: 126px;
+    width: 112px;
     padding: 6px 8px;
   }
   .player .misses {
@@ -244,6 +245,10 @@
   }
   .dice {
     gap: 7px;
+  }
+  .sheet {
+    width: 100%;
+    max-width: 400px;
   }
   .lane {
     padding: 10px 0;
@@ -272,5 +277,40 @@
   .end svg {
     width: 13px;
     height: 13px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .stage {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 420px);
+    justify-content: center;
+    align-content: center;
+    gap: 0 16px;
+  }
+  .sheet {
+    grid-area: 1 / 2 / 4 / 3;
+    width: 100%;
+    max-width: 400px;
+  }
+  .lane {
+    padding: 5px 2px;
+  }
+  .others {
+    --columns: 2;
+  }
+  .player b {
+    display: none;
+  }
+  .player .who {
+    justify-content: space-between;
+  }
+  .dice {
+    flex-wrap: wrap;
+    margin: 4px 0;
+  }
+  .table-dice .die {
+    width: 38px;
+    height: 38px;
+    margin: 0;
   }
 }

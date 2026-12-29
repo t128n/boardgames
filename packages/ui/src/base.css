@@ -107,6 +107,66 @@ main {
 body:not([data-screen="setup"]) .hero {
   display: none;
 }
+@media (max-width: 360px) {
+  .hero > * {
+    transform: scale(0.8);
+  }
+}
+@media (max-height: 800px) {
+  .screen .hero {
+    display: none;
+  }
+}
+
+/* A game page is exactly as tall as the screen. Whatever does not fit gets smaller, or scrolls in its own box. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+.screen .top {
+  flex: none;
+}
+.screen main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.screen .hero {
+  flex: none;
+}
+.screen .start {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.start :is(h2, .notice, .invite, .note, .option, .row) {
+  flex: none;
+}
+.seats {
+  flex: 0 1 auto;
+  min-height: 52px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+body[data-screen="game"] .start {
+  display: none;
+}
+.space {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  transform-origin: 0 0;
+}
 body:not([data-screen="game"]) [data-when="game"] {
   display: none;
 }
@@ -322,21 +382,19 @@ select {
   text-align: center;
   padding: 12vh 0;
 }
+/* Everyone else, in as many columns as fit. */
 .others {
+  --columns: 7;
+  --gap: 8px;
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
   margin-bottom: 8px;
-  scrollbar-width: thin;
-}
-.others::before,
-.others::after {
-  content: "";
-  margin: auto;
 }
 .player {
   flex: none;
+  max-width: calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
   padding: 8px 10px;
   border-radius: 12px;
   border: 2px solid transparent;
@@ -408,6 +466,13 @@ select {
 
 /* Scores */
 .result {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 120px;
+  max-height: 62%;
   background: var(--panel);
   border-radius: 16px;
   padding: 8px 16px 16px;
@@ -418,7 +483,8 @@ select {
   margin-top: 14px;
 }
 .scroll {
-  overflow-x: auto;
+  overflow: auto;
+  width: 100%;
 }
 table {
   border-collapse: collapse;
@@ -490,6 +556,127 @@ dialog::backdrop {
   margin: 0;
 }
 
+@media (max-width: 700px) {
+  .others {
+    --columns: 4;
+    --gap: 5px;
+  }
+  .others:not(:has(> :nth-child(4))),
+  .others:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+    --columns: 3;
+  }
+  .others:not(:has(> :nth-child(3))) {
+    --columns: 2;
+  }
+}
+@media (max-width: 460px), (max-height: 500px) {
+  .invite {
+    gap: 14px;
+    padding: 12px;
+  }
+  .invite p {
+    font-size: 0.9rem;
+  }
+  .invite .code {
+    font-size: 1.5rem;
+    letter-spacing: 0.06em;
+  }
+  .qr {
+    flex-basis: 132px;
+    width: 132px;
+    height: 132px;
+  }
+}
+@media (max-height: 600px) {
+  .screen h2 {
+    margin-bottom: 8px;
+    font-size: 1.2rem;
+  }
+  .invite {
+    margin-bottom: 8px;
+  }
+  .invite p:not(.code) {
+    display: none;
+  }
+  .start .note:empty {
+    display: none;
+  }
+  .start .option {
+    margin-top: 6px;
+  }
+  .start .row {
+    margin-top: 10px;
+  }
+  .start .row.or {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+}
+/* A phone on its side: what to do on the left, the table on the right. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .others {
+    --columns: 4;
+  }
+  .page.screen {
+    max-width: none;
+    padding: 4px 8px 6px;
+  }
+  .screen .top {
+    margin-bottom: 4px;
+  }
+  .screen main {
+    padding: 8px 12px;
+  }
+  body[data-screen="game"] .screen main {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 140px minmax(0, 1fr);
+    gap: 0 12px;
+  }
+  body[data-screen="game"] .screen main:has(.result) {
+    grid-template-columns: minmax(240px, 40%) minmax(0, 1fr);
+  }
+  .screen .result {
+    max-height: 100%;
+    align-self: start;
+    margin: 0;
+  }
+  .screen .space {
+    grid-area: 1 / 2 / -1 / 3;
+  }
+  .screen .start {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    align-content: start;
+    gap: 0 24px;
+    height: 100%;
+  }
+  .start form {
+    grid-column: 1 / 3;
+  }
+  .start :is(h2, .invite) {
+    grid-column: 1;
+  }
+  .start .seats {
+    grid-area: 2 / 1 / span 8 / 2;
+    max-height: calc(100dvh - 118px);
+  }
+  .start .invite ~ .seats {
+    grid-area: auto / 2;
+    max-height: calc(100dvh - 250px);
+  }
+  .start .invite {
+    grid-row: 2 / span 8;
+    align-self: start;
+  }
+  .start .row {
+    margin-top: 10px;
+  }
+  .start .row.or {
+    padding-top: 10px;
+  }
+}
 @media (max-width: 640px) {
   .page {
     padding: 6px 6px 12px;
@@ -527,14 +714,13 @@ dialog::backdrop {
     font-size: 1rem;
   }
   .others {
-    padding-bottom: 2px;
     margin-bottom: 4px;
   }
   .log {
     font-size: 0.82rem;
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 380px) {
   .top .btn {
     padding: 8px 6px;
     font-size: 0.8rem;
@@ -545,12 +731,6 @@ dialog::backdrop {
   }
   .top h1 {
     font-size: 0.85rem;
-  }
-}
-@media (max-width: 460px) {
-  .invite {
-    flex-direction: column;
-    text-align: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {

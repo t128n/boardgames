@@ -10,6 +10,8 @@ import { type Sound, sounds } from './sound.ts';
  *   1. every flight the game asks for,
  *   2. marked things that ended up somewhere else, such as cards closing a gap in a hand,
  *   3. cards that show another face than before.
+ *
+ * It also makes the table fit the space the page has for it, so nobody has to scroll during a game.
  */
 
 export interface Flight {
@@ -35,7 +37,7 @@ export interface Motion {
 
 interface Before {
   motion: Motion;
-  places: Map<string, { box: DOMRect; face: string | undefined; copy: HTMLElement }>;
+  places: Map<string, { box: DOMRect; face: string | undefined; small: boolean; copy: HTMLElement }>;
 }
 
 interface Props<State> {
@@ -55,21 +57,30 @@ const VIEW = 'perspective(600px)';
 /** Where a dragged card was let go. Its flight starts there instead of at its place. */
 export const dropped = new Map<string, DOMRect>();
 
+/** Tables with many players on a small phone stop shrinking here. */
+const SMALLEST = 0.3;
+
 const middle = (box: DOMRect) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
 const still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class Stage<State> extends Component<Props<State>> {
+  private readonly space = createRef<HTMLDivElement>();
   private readonly root = createRef<HTMLDivElement>();
+  private readonly resized = new ResizeObserver(() => this.fit(true));
+  private scale = 1;
   private readonly extras = new Set<HTMLElement>();
   private mounted = false;
 
   componentDidMount() {
     this.mounted = true;
+    this.fit(true);
+    this.resized.observe(this.space.current!);
     this.finish(0);
   }
 
   componentWillUnmount() {
     this.mounted = false;
+    this.resized.disconnect();
     this.clear();
   }
 
@@ -81,6 +92,7 @@ export class Stage<State> extends Component<Props<State>> {
       places.set(key, {
         box: dropped.get(key) ?? node.getBoundingClientRect(),
         face: node.dataset.face,
+        small: !!node.closest('.small'),
         copy: node.cloneNode(true) as HTMLElement,
       });
     }
@@ -88,6 +100,7 @@ export class Stage<State> extends Component<Props<State>> {
   }
 
   componentDidUpdate(previous: Props<State>, _: unknown, before: Before | null) {
+    this.fit(previous.scene !== this.props.scene);
     if (previous.step === this.props.step) return;
     dropped.clear();
     this.clear();
@@ -97,10 +110,37 @@ export class Stage<State> extends Component<Props<State>> {
 
   render() {
     return (
-      <div className="stage" ref={this.root}>
-        {this.props.children}
+      <div className="space" ref={this.space}>
+        <div className="stage" ref={this.root}>
+          {this.props.children}
+        </div>
       </div>
     );
+  }
+
+  /** Shrinks the table until it fits. It only grows again when `again` is set, so cards keep their size. */
+  private fit(again: boolean) {
+    const { clientWidth: width, clientHeight: height } = this.space.current!;
+    const stage = this.root.current!;
+    if (!width || !height) return;
+    const fits = (scale: number) => {
+      stage.style.width = `${width / scale}px`;
+      return stage.scrollHeight * scale <= height + 0.5 && stage.scrollWidth * scale <= width + 0.5;
+    };
+    stage.style.minHeight = '0';
+    if (again) this.scale = 1;
+    if (!fits(this.scale)) {
+      let [low, high] = [SMALLEST, this.scale];
+      while (high - low > 0.005) {
+        const half = (low + high) / 2;
+        if (fits(half)) low = half;
+        else high = half;
+      }
+      this.scale = low;
+      stage.style.width = `${width / low}px`;
+    }
+    stage.style.minHeight = `${height / this.scale}px`;
+    stage.style.transform = this.scale < 1 ? `scale(${this.scale})` : '';
   }
 
   private marked(): NodeListOf<HTMLElement> {
@@ -121,6 +161,7 @@ export class Stage<State> extends Component<Props<State>> {
       if (!from || !target) continue;
       const arrives = flight.show === 'in';
       const card = arrives ? (target.cloneNode(true) as HTMLElement) : from.copy;
+      if (!arrives) card.classList.toggle('small', from.small);
       jobs.push(this.fly(card, from.box, target, arrives, flight.delay ?? 0));
     }
     const turning: { node: HTMLElement; old: HTMLElement }[] = [];
@@ -167,7 +208,6 @@ export class Stage<State> extends Component<Props<State>> {
     node.removeAttribute('data-k');
     node.setAttribute('aria-hidden', 'true');
     node.classList.add('loose');
-    if (box.width < 48) node.classList.add('small');
     Object.assign(node.style, {
       left: `${box.left}px`,
       top: `${box.top}px`,
@@ -194,7 +234,10 @@ export class Stage<State> extends Component<Props<State>> {
     const to = target.getBoundingClientRect();
     if (!to.width || !from.width) return;
     this.overlay(card, to);
-    if (arrives) target.style.visibility = 'hidden';
+    if (arrives) {
+      card.classList.toggle('small', !!target.closest('.small'));
+      target.style.visibility = 'hidden';
+    }
     const [a, b] = [middle(from), middle(to)];
     const [x, y] = [a.x - b.x, a.y - b.y];
     const scale = from.width / to.width;
@@ -217,13 +260,15 @@ export class Stage<State> extends Component<Props<State>> {
 
   private async slide(node: HTMLElement, from: DOMRect) {
     const to = node.getBoundingClientRect();
-    const [x, y] = [from.left - to.left, from.top - to.top];
+    // The card moves inside the scaled table.
+    const [x, y] = [(from.left - to.left) / this.scale, (from.top - to.top) / this.scale];
     if (!from.width || Math.hypot(x, y) < 3) return;
     await this.animate(node, [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], 260);
   }
 
   private async turnOver(node: HTMLElement, old: HTMLElement, delay: number) {
     this.overlay(old, node.getBoundingClientRect());
+    old.classList.toggle('small', !!node.closest('.small'));
     node.style.visibility = 'hidden';
     const raised = 'translateY(-10px) scale(1.08)';
     await this.animate(

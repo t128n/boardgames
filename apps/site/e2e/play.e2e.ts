@@ -128,6 +128,55 @@ for (const route of ['relay', 'blocked direct'] as const) {
   });
 }
 
+/** What sticks out of the screen, or makes the page scroll. */
+const outside = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, scrollHeight } = document.documentElement;
+    const parts = document.querySelectorAll<HTMLElement>(
+      '.top, .prompt, .stage button, .stage [role=img], .btn',
+    );
+    const out = [...parts].filter((part) => {
+      const { left, right, top, bottom, width } = part.getBoundingClientRect();
+      const seen = width > 0 && !part.closest('dialog, .seats');
+      return seen && (left < -1 || top < -1 || right > innerWidth + 1 || bottom > innerHeight + 1);
+    });
+    const found = out.map((part) => part.ariaLabel ?? part.className);
+    if (scrollWidth > innerWidth || scrollHeight > innerHeight)
+      found.push(`page ${scrollWidth}x${scrollHeight}`);
+    return found;
+  });
+
+const SCREENS = [
+  { width: 320, height: 568 },
+  { width: 390, height: 664 },
+  { width: 667, height: 331 },
+  { width: 1280, height: 720 },
+];
+for (const game of GAMES) {
+  for (const viewport of SCREENS) {
+    const size = `${viewport.width}x${viewport.height}`;
+    test(`${game}: a full table fits a ${size} screen`, async ({ browser }) => {
+      const page = await phone(browser, []);
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`${game}/`);
+      const add = page.getByRole('button', { name: 'Add player' });
+      await add.waitFor();
+      while (await add.isEnabled()) await add.click();
+      expect(await outside(page)).toEqual([]);
+      await page.getByRole('button', { name: 'Start game' }).click();
+      const end = Date.now() + 20_000;
+      const scores = page.locator('.result');
+      while (Date.now() < end && !(await scores.isVisible())) {
+        await tapSomething(page);
+        expect(await outside(page)).toEqual([]);
+        await page.waitForTimeout(40);
+      }
+      expect(await outside(page)).toEqual([]);
+    });
+  }
+}
+
 test('the site can be installed and played without a connection', async ({ page, context }) => {
   await page.goto('');
   await page.evaluate(() => navigator.serviceWorker.ready);

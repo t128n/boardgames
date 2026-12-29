@@ -85,7 +85,9 @@ function OtherPlayers({ state, me, people }: Props) {
             <div className="who">
               <Chip seat={seat} name={people[seat]!.name} />
               <b>{people[seat]!.name}</b>
-              <span>{p.stack.length} left</span>
+              <span role="img" aria-label={`${p.stack.length} left`}>
+                {p.stack.length}
+              </span>
             </div>
             <div className="line">
               <Stack seat={seat} player={p} />

@@ -14,7 +14,7 @@ const { id, title, summary, theme, Hero, rules } = Astro.props as Page;
 ---
 
 <Layout title={title} description={summary} theme={theme} screen="setup">
-  <div class="page" data-game={id}>
+  <div class="page screen" data-game={id}>
     <header class="top">
       <h1><a href={link()} title="All games">{title}</a></h1>
       <button class="btn" type="button" commandfor="rules" command="show-modal">Rules</button>

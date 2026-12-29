@@ -190,16 +190,16 @@
   transform: translateY(-9px);
   box-shadow: 0 0 0 3px var(--brass), 0 12px 18px #0008;
 }
-.mine .cells {
+.play .mine .cells {
   gap: 9px;
 }
-.mine .who {
+.play .mine .who {
   margin-bottom: 10px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .player {
-    width: 112px;
+    width: 108px;
     padding: 5px;
   }
   .player .cells {
@@ -213,28 +213,45 @@
     width: 24px;
     height: 24px;
   }
+  /* The piles stand beside the cards, which leaves room for everyone else. */
   .play {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    /* Set sizes, so the table gets no taller when it shrinks to fit. */
+    grid-template-columns: 58px minmax(0, 266px);
+    gap: 14px;
+    align-items: end;
   }
   .piles {
-    width: 212px;
-    margin: 0 auto;
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
     font-size: 0.8rem;
   }
   .slot {
-    margin-bottom: 5px;
+    margin-bottom: 3px;
   }
-  .mine {
-    width: 100%;
-    max-width: max(256px, min(322px, 38vh));
-    margin: 0 auto;
-  }
-  .mine .cells {
+  .play .mine .cells {
     gap: 6px;
   }
-  .mine .who {
-    margin-bottom: 5px;
+  .play .mine .who {
+    margin-bottom: 6px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    align-content: center;
+    gap: 6px 16px;
+  }
+  .play {
+    display: contents;
+  }
+  .piles {
+    grid-template-columns: repeat(3, 60px);
+    justify-content: center;
+    gap: 18px;
+  }
+  .play .mine {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: center;
   }
 }

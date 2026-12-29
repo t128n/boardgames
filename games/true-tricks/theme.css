@@ -54,7 +54,7 @@
 }
 .player {
   position: relative;
-  min-width: 128px;
+  width: 128px;
   background: #0003;
 }
 .player.now {
@@ -197,10 +197,10 @@
   box-shadow: 0 0 0 2px var(--go), 0 4px 9px #0006;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) {
   .player {
-    min-width: 108px;
-    padding: 6px 9px;
+    width: 118px;
+    padding: 6px 7px;
   }
   .tally {
     font-size: 0.8rem;
@@ -230,5 +230,37 @@
   .fan {
     margin-bottom: 6px;
     padding-right: 8px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .stage {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 400px);
+    justify-content: center;
+    align-content: center;
+    gap: 0 12px;
+  }
+  .stage > * {
+    grid-column: 2;
+  }
+  .stage > .others {
+    --columns: 1;
+    grid-area: 1 / 1 / 6 / 2;
+    align-content: center;
+  }
+  .stage > .me {
+    margin-bottom: 8px;
+  }
+  .mid {
+    grid-template-columns: 62px minmax(0, 1fr);
+    min-height: 96px;
+    margin: 0 0 4px;
+    --card: 54px;
+  }
+  .turned {
+    --card: 44px;
+  }
+  .hand {
+    --card: 62px;
   }
 }
