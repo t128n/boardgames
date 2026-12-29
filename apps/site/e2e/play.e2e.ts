@@ -130,7 +130,9 @@ for (const route of ['relay', 'blocked direct'] as const) {
 
 /** What sticks out of the screen, or makes the page scroll. */
 const outside = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    // The table refits while a frame is drawn, so look at a drawn one.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const { scrollWidth, scrollHeight } = document.documentElement;
     const parts = document.querySelectorAll<HTMLElement>(
       '.top, .prompt, .stage button, .stage [role=img], .btn',
