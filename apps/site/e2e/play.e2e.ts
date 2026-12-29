@@ -246,6 +246,61 @@ for (const game of GAMES) {
   });
 }
 
+test('cards, dice and chips are heard', async ({ browser }) => {
+  const errors: string[] = [];
+  const page = await phone(browser, errors);
+  await page.addInitScript(() => {
+    const heard: { at: number; loud: number; early: number }[] = [];
+    Object.assign(window, { heard });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when = 0, offset = 0, length = 0) {
+      const { sampleRate } = this.buffer!;
+      const take = this.buffer!.getChannelData(0).slice(offset * sampleRate, (offset + length) * sampleRate);
+      const loud = take.reduce((most, level) => Math.max(most, Math.abs(level)), 0);
+      heard.push({ at: when, loud, early: take.findIndex((level) => Math.abs(level) > 0.03) / sampleRate });
+      return start.call(this, when, offset, length);
+    };
+  });
+  await page.goto('low-dozen/');
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await expect(page.locator('.stage')).toBeVisible();
+  await expect
+    .poll(
+      async () => {
+        await tapSomething(page);
+        return page.evaluate(() => (window as unknown as { heard: unknown[] }).heard.length);
+      },
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(12);
+  const heard = await page.evaluate(
+    () => (window as unknown as { heard: { loud: number; early: number }[] }).heard,
+  );
+  // Every take holds a whole recording that starts right away.
+  for (const { loud, early } of heard) {
+    expect(loud).toBeGreaterThan(0.4);
+    expect(early).toBeLessThan(0.03);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('dragging a card selects no text', async ({ browser }) => {
+  const page = await phone(browser, []);
+  await page.goto('low-dozen/');
+  await page.getByRole('button', { name: 'Start game' }).click();
+  const card = page.locator('.mine .cell').first();
+  await card.waitFor();
+  const from = (await page.locator('.others').boundingBox())!;
+  const to = (await page.locator('.mine .cell').last().boundingBox())!;
+  await page.mouse.move(from.x + 5, from.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 20, to.y + 20, { steps: 8 });
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
+  await page.mouse.up();
+  await page.keyboard.press('ControlOrMeta+a');
+  expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe('');
+});
+
 test('the site can be installed and played without a connection', async ({ page, context }) => {
   await page.goto('');
   await page.evaluate(() => navigator.serviceWorker.ready);

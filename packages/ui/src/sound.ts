@@ -1,6 +1,21 @@
+import places from '../sounds/takes.json' with { type: 'json' };
 import { settings } from './settings.ts';
 
+/* Recordings of real cards, dice and chips by Kenney (kenney.nl), all in one file. See ../sounds/make.py. */
+const FILE = new URL('../sounds/sounds.mp3', import.meta.url).href;
+
+type Name = keyof typeof places.takes;
+
+/** Louder than this is the start of a recording. */
+const HEARD = 0.03;
+/** Two of the same sound this close together, in seconds, only sound louder. */
+const CLOSE = 0.07;
+/** A sound that was not ready in time, in milliseconds, is left out. */
+const LATE = 250;
+
 let context: AudioContext | null = null;
+let recording: Promise<{ buffer: AudioBuffer; shift: number }> | null = null;
+const latest = new Map<Name, number>();
 
 function audio(): AudioContext | null {
   // Browsers refuse sound until the page has been tapped.
@@ -14,62 +29,69 @@ function audio(): AudioContext | null {
   }
 }
 
-/** Filtered noise: cards sliding, dice rolling, a pen on paper. */
-function noise(pitch: number, length: number, volume: number, wait = 0) {
-  const a = audio();
-  if (!a) return;
-  const size = Math.ceil(a.sampleRate * length);
-  const buffer = a.createBuffer(1, size, a.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / size) ** 2;
-  const source = a.createBufferSource();
-  const filter = a.createBiquadFilter();
-  const gain = a.createGain();
-  source.buffer = buffer;
-  filter.type = 'bandpass';
-  filter.frequency.value = pitch;
-  filter.Q.value = 0.8;
-  gain.gain.value = volume;
-  source.connect(filter).connect(gain).connect(a.destination);
-  source.start(a.currentTime + wait);
+async function load(a: AudioContext) {
+  const response = await fetch(FILE);
+  if (!response.ok) throw new Error(`No sounds: ${response.status}`);
+  const buffer = await a.decodeAudioData(await response.arrayBuffer());
+  // Decoders put a different bit of silence in front, so find the first recording.
+  const first = buffer.getChannelData(0).findIndex((level) => Math.abs(level) > HEARD);
+  return { buffer, shift: Math.max(0, first / buffer.sampleRate - places.start) };
 }
 
-function tone(pitch: number, length: number, volume: number, wait = 0) {
+async function play(name: Name, volume: number, { rate = 1, wait = 0 } = {}) {
   const a = audio();
   if (!a) return;
-  const start = a.currentTime + wait;
-  const oscillator = a.createOscillator();
-  const gain = a.createGain();
-  oscillator.type = 'triangle';
-  oscillator.frequency.value = pitch;
-  gain.gain.setValueAtTime(volume, start);
-  gain.gain.exponentialRampToValueAtTime(0.001, start + length);
-  oscillator.connect(gain).connect(a.destination);
-  oscillator.start(start);
-  oscillator.stop(start + length);
+  const asked = performance.now();
+  recording ??= load(a);
+  try {
+    const { buffer, shift } = await recording;
+    if (performance.now() - asked > LATE) return;
+    const at = a.currentTime + wait;
+    if (Math.abs(at - (latest.get(name) ?? -1)) < CLOSE) return;
+    latest.set(name, at);
+    const takes = places.takes[name];
+    const [start, length] = takes[Math.floor(Math.random() * takes.length)] as [number, number];
+    const source = a.createBufferSource();
+    const gain = a.createGain();
+    source.buffer = buffer;
+    // No two cards sound the same.
+    source.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
+    gain.gain.value = volume;
+    source.connect(gain).connect(a.destination);
+    source.start(at, start + shift, length);
+  } catch {
+    // Try again with the next sound, for example when the connection is back.
+    recording = null;
+  }
+}
+
+/** Gets the recordings ready with the first tap, so the first card already sounds. */
+export function prepareSounds() {
+  const a = audio();
+  if (a) recording ??= load(a);
+  recording?.catch(() => {
+    recording = null;
+  });
 }
 
 export const sounds = {
-  slide: () => noise(1800, 0.16, 0.22),
-  turn: () => noise(3600, 0.05, 0.4),
-  land: () => noise(900, 0.07, 0.5),
-  pen: () => {
-    noise(4200, 0.07, 0.3);
-    noise(3600, 0.08, 0.3, 0.09);
-  },
+  slide: () => play('slide', 0.35),
+  turn: () => play('turn', 0.4),
+  land: () => play('land', 0.4),
+  shuffle: () => play('shuffle', 0.4),
+  /** A number marked on the sheet. */
+  stamp: () => play('stamp', 0.45),
   dice: () => {
-    for (const wait of [0, 0.08, 0.15, 0.25, 0.33]) noise(1100 + Math.random() * 900, 0.05, 0.6, wait);
+    void play('dice', 0.55);
+    void play('die', 0.4, { wait: 0.14 });
+    void play('die', 0.35, { wait: 0.3 });
   },
-  good: () => {
-    tone(880, 0.25, 0.08);
-    tone(1320, 0.4, 0.07, 0.1);
-  },
-  yourTurn: () => {
-    tone(660, 0.12, 0.1);
-    tone(880, 0.2, 0.1, 0.11);
-  },
+  /** A trick, a cleared column, a finished pile. */
+  good: () => play('chips', 0.45),
+  yourTurn: () => play('pluck', 0.35),
   win: () => {
-    for (const [i, pitch] of [392, 494, 587, 784].entries()) tone(pitch, 0.45, 0.09, i * 0.12);
+    void play('won', 0.28);
+    void play('pot', 0.4, { wait: 0.25 });
   },
 };
 

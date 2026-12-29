@@ -194,7 +194,7 @@ function Table(props: Props) {
 function motion(from: State, to: State): Motion {
   if (to.rolls !== from.rolls) return { sound: 'dice', hold: 650 };
   if (to.note?.t === 'close') return { sound: 'good' };
-  if (to.note?.t === 'mark') return { sound: 'pen' };
+  if (to.note?.t === 'mark') return { sound: 'stamp' };
   return {};
 }
 

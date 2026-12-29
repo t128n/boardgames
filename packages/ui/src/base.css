@@ -43,6 +43,17 @@ button {
 button:disabled {
   cursor: default;
 }
+/* Dragging a card never selects the text of the table. */
+body[data-screen="game"],
+.hero {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+dialog {
+  -webkit-user-select: text;
+  user-select: text;
+}
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;

@@ -198,7 +198,7 @@ function motion(from: State, to: State): Motion {
         p.hand[i]!.v === null ? [] : [{ from: 'deck', to: key, show: 'in', turns: true, delay: i * 45 }],
       ),
     );
-    return { flights };
+    return { flights, sound: 'shuffle' };
   }
   if (to.trick.length > from.trick.length) {
     const { seat, card } = last(to.trick);

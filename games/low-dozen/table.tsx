@@ -248,7 +248,7 @@ function motion(from: State, to: State): Motion {
         (_, i): Flight => ({ from: 'deck', to: place(seat, i), show: 'in', delay: (i + seat) * 32 }),
       ),
     );
-    return { flights };
+    return { flights, sound: 'shuffle' };
   }
   if (roundOver(to)) return { hold: 700 };
   if (!from.held && to.held) return { flights: [{ from: 'deck', to: 'hand', show: 'in' }] };

@@ -2,7 +2,7 @@
 
 Four games for the browser: Low Dozen, Long Rows, True Tricks and Clear Stack. Play against the computer, pass one phone around, or play across phones without an account.
 
-All names, artwork and rules texts are original.
+All names, artwork and rules texts are original. The sounds are recordings by [Kenney](https://kenney.nl) (CC0), cut by `packages/ui/sounds/make.py`.
 
 ## Run it
 

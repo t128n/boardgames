@@ -1,4 +1,4 @@
-import { settings, sounds } from '@tabletop/ui';
+import { prepareSounds, settings, sounds } from '@tabletop/ui';
 import { type GameId, openGame } from './games.ts';
 
 /** The header buttons, and what the page does besides showing the game. Needs no React. */
@@ -20,6 +20,7 @@ export async function startPage(id: GameId) {
   speed.onclick = () => settings.set({ fast: !settings.get().fast });
   settings.subscribe(showSettings);
   showSettings();
+  document.addEventListener('click', prepareSounds, { capture: true, once: true });
 
   const end = find('#end');
   const ending = find<HTMLDialogElement>('#ending');
