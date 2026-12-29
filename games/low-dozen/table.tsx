@@ -309,6 +309,9 @@ function log({ note, ender, ...state }: State, people: Props['people']): string 
     return `${name(ender)} ended the round${lost}.`;
   }
   if (!note) return '';
+  if (note.seat === ender && state.current !== ender) {
+    return `${name(ender)} turned over all cards. One last turn for everyone else.`;
+  }
   const v = signed(note.v);
   const text = () => {
     switch (note.t) {
@@ -350,9 +353,7 @@ export const view: GameView<State, Move> = {
   alert: ({ ender, ...state }, people, me) => {
     if (ender === null || roundOver({ ender, ...state })) return null;
     if (state.current === ender) return 'Everyone had their last turn';
-    return ender === me
-      ? 'You turned over all your cards. One last turn for everyone else'
-      : `${people[ender]?.name} turned over all cards. One last turn for everyone else`;
+    return state.current === me ? 'Your last turn' : `Last turn for ${people[state.current]?.name}`;
   },
   nextRound: (state) => (state.phase === 'paused' ? { t: 'next' } : null),
 };

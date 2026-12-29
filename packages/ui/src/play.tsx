@@ -21,6 +21,8 @@ function headline(snap: Snapshot<unknown, unknown>, session: AnySession, view: P
   if (view.nextRound?.(state)) return 'The round is over';
   if (moves.length) return view.prompt({ state, me, people, moves, act: (move) => session.act(move) });
   if (missing.length) return `${names(people, missing)} lost the connection`;
+  const alert = view.alert?.(state, people, me);
+  if (alert) return alert;
   // This player's own step is still playing, or the host has to answer, or it is nobody's turn.
   if (!turn.length || turn.includes(me)) return ' ';
   return `Waiting for ${names(people, turn)}`;
@@ -31,12 +33,11 @@ export function Prompt({ session, view }: Props) {
   const snap = useSession(session);
   if (!snap.state || snap.covered) return null;
   const mine = snap.moves.length > 0 && !snap.winners;
-  const alert = view.alert?.(snap.state, snap.people, snap.me);
+  const urgent = !!view.alert?.(snap.state, snap.people, snap.me);
   return (
-    <div className={`prompt${mine ? ' mine' : ''}`} role="status">
+    <div className={`prompt${mine ? ' mine' : ''}${urgent ? ' urgent' : ''}`} role="status">
       <p className="do">{headline(snap, session, view)}</p>
       <p className="log">{view.log(snap.state, snap.people)}</p>
-      {alert && <p className="alert">{alert}</p>}
       {snap.missing.length > 0 && (
         <button type="button" className="btn" onClick={() => session.fillIn()}>
           Let the computer play

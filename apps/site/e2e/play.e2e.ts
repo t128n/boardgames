@@ -250,7 +250,10 @@ test('low-dozen: when a computer turns over its last card, you still get your la
   browser,
 }) => {
   const page = await phone(browser, []);
+  await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('low-dozen/');
+  await page.getByLabel('Name of player 2').fill('Maximilia Mara');
+  await page.getByLabel('Name of player 3').fill('Alexandra Otis');
   await page.getByRole('button', { name: 'Start game' }).click();
   await expect(page.locator('.stage')).toBeVisible();
   // Mara has one face-down card left and moves next. After her come Otis and you.
@@ -270,13 +273,20 @@ test('low-dozen: when a computer turns over its last card, you still get your la
   });
   await page.goto('about:blank');
   await page.goto('low-dozen/');
-  await expect(page.getByText('Mara turned over all cards. One last turn for everyone else')).toBeVisible();
-  await expect(page.getByText(/^Your last turn/)).toBeVisible({ timeout: 15_000 });
+  // The messages change, but the table never moves.
+  const table = () => page.locator('.space').boundingBox();
+  await expect(page.locator('.prompt')).toBeVisible();
+  const before = await table();
+  await expect(page.getByText(/Mara turned over all cards. One last turn for everyone else/)).toBeVisible();
+  await expect(page.locator('.prompt.urgent')).toBeVisible();
+  expect(await table()).toEqual(before);
+  await expect(page.getByText(/^Your last turn\. /)).toBeVisible({ timeout: 15_000 });
+  expect(await table()).toEqual(before);
   await expect(page.locator('.result')).toBeHidden();
   await page.getByRole('button', { name: 'Draw a card' }).click();
   await page.locator('.mine .cell:not(:disabled)').first().click();
   await expect(page.locator('.result')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/^Mara ended the round/)).toBeVisible();
+  await expect(page.getByText(/Mara ended the round/)).toBeVisible();
 });
 
 test('cards, dice and chips are heard', async ({ browser }) => {

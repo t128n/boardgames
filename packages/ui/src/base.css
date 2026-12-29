@@ -370,13 +370,13 @@ select {
 }
 .prompt p {
   margin: 0;
+  text-wrap: balance;
 }
 .prompt .do {
   font-size: 1.15rem;
   font-weight: 800;
   line-height: 1.25;
   min-height: 1.25em;
-  text-wrap: balance;
 }
 .prompt:not(.mine) .do {
   color: var(--soft);
@@ -384,16 +384,14 @@ select {
 .prompt .btn {
   margin-top: 8px;
 }
-.prompt .alert {
-  margin-top: 5px;
-  padding: 4px 14px;
-  border-radius: 14px;
+/* Painted around the text, so nothing on the table moves. */
+.prompt.urgent {
+  border-radius: 10px;
   background: var(--go);
+  box-shadow: 0 0 0 5px var(--go);
+}
+.prompt.urgent :is(.do, .log) {
   color: var(--go-ink, #fff);
-  font-size: 0.9rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-wrap: balance;
 }
 .log {
   color: var(--soft);
@@ -730,8 +728,8 @@ dialog::backdrop {
     padding: 6px 4px;
   }
   .prompt {
-    /* Room for two lines and the log, so the table stays put. */
-    min-height: 66px;
+    /* Room for two lines each, so the table stays put. */
+    min-height: 78px;
     margin-bottom: 4px;
   }
   .prompt .do {

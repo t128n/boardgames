@@ -21,7 +21,7 @@ export interface GameView<State, Move> {
   prompt(props: TableProps<State, Move>): string;
   /** What just happened. */
   log(state: State, people: Person[]): string;
-  /** Something everyone has to know until it is over, such as that these are the last turns. */
+  /** Makes the message stand out, such as during the last turns, and says so while others play. */
   alert?(state: State, people: Person[], me: Seat): string | null;
   /** The move that starts the next round, while the game waits between rounds. */
   nextRound?(state: State): Move | null;
