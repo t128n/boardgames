@@ -34,7 +34,10 @@ function tapSomething(page: Page): Promise<void> {
     const all = usable('.stage button');
     // Working on face-down cards is what ends a round of Low Dozen.
     const hidden = all.filter((b) => b.ariaLabel?.includes('face down'));
-    const wanted = hidden.length && Math.random() < 0.7 ? hidden : all;
+    // Clear Stack only ends when somebody clears their stack, which takes long by luck alone.
+    const helpful = [...usable('.shared .goal'), ...usable('.own .hold:not(.on)')].slice(0, 1);
+    const good = hidden.length ? hidden : helpful;
+    const wanted = good.length && Math.random() < 0.7 ? good : all;
     const button = next ?? wanted[Math.floor(Math.random() * wanted.length)];
     button?.click();
   });
