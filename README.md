@@ -1,4 +1,4 @@
-# Board games
+# Tabletop
 
 Four games for the browser: Low Dozen, Long Rows, True Tricks and Clear Stack. Play against the computer, pass one phone around, or play across phones without an account.
 

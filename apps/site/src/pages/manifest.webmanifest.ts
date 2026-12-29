@@ -4,7 +4,7 @@ import { link, pages } from '../about.ts';
 export const GET = () =>
   Response.json({
     id: link(),
-    name: 'Board games',
+    name: 'Tabletop',
     description: 'Four games to play against the computer, on one phone or across phones.',
     start_url: link(),
     scope: link(),
