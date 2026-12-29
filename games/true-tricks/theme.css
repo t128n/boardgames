@@ -97,6 +97,15 @@
   color: var(--soft);
   --card: 62px;
 }
+.deck {
+  position: relative;
+  width: var(--card);
+}
+.deck > :first-child {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+}
 .none {
   width: var(--card);
   aspect-ratio: 5 / 7;

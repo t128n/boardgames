@@ -110,7 +110,8 @@ export function Result({ session, view }: Props) {
   const snap = useSession(session);
   if (!snap.state || snap.covered) return null;
   const next = view.nextRound?.(snap.state) ?? null;
-  if (!snap.winners && !next) return null;
+  // The last cards land first. The scores take their room.
+  if ((!snap.winners && !next) || !snap.settled) return null;
   const wins = snap.people.filter((p) => p.wins > 0);
   return (
     <section className="result" aria-label="Scores">

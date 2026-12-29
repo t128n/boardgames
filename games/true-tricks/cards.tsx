@@ -165,6 +165,21 @@ function Suited({ s, v }: { s: number; v: number }) {
   );
 }
 
+export function Back() {
+  return (
+    <svg viewBox="0 0 100 140" aria-hidden="true">
+      <rect width="100" height="140" rx="9" fill={PAPER} />
+      <rect x="5" y="5" width="90" height="130" rx="6" fill="#1a1c4e" />
+      <rect x="12" y="12" width="76" height="116" rx="4" fill="none" stroke="#f0c45a" strokeWidth="2" />
+      {EMBLEMS.map((_, s) => (
+        <g key={s} fill="#f0c45a" transform={`translate(${s % 2 ? 67 : 33} ${s < 2 ? 46 : 94}) scale(1.1)`}>
+          {EMBLEMS[s]}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** Only for cards this screen may see. */
 export function Face({ card: { s, v } }: { card: TrickCard }) {
   return (

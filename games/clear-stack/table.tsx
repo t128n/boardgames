@@ -321,7 +321,7 @@ function motion(from: State, to: State): Motion {
   const lead = flights.length ? 250 : 0;
   to.players.forEach((p, seat) => {
     for (let i = from.players[seat]!.hand.length, k = 0; i < p.hand.length; i++, k++) {
-      flights.push({ from: 'draw', to: handPlace(seat, i), show: 'in', delay: lead + k * 90 });
+      flights.push({ from: 'draw', to: handPlace(seat, i), show: 'in', turns: true, delay: lead + k * 90 });
     }
   });
 

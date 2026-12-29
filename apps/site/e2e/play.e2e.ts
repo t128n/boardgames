@@ -195,6 +195,57 @@ for (const game of GAMES) {
   }
 }
 
+/** Watches every painted frame for moving cards that fall apart or land beside their place. */
+function watchCards() {
+  const found = new Set<string>();
+  Object.assign(window, { found });
+  const look = () => {
+    const loose = [...document.querySelectorAll<HTMLElement>('.loose')];
+    for (const card of loose) {
+      const box = card.getBoundingClientRect();
+      for (const part of card.querySelectorAll('.card, :not(svg) > svg')) {
+        const { width, height } = part.getBoundingClientRect();
+        if (width > box.width * 1.06 + 1 || height > box.height * 1.06 + 1)
+          found.add(`too large: ${card.className}`);
+      }
+    }
+    for (const place of document.querySelectorAll<HTMLElement>('.stage [data-k][style*="hidden"]')) {
+      const { left, top, width } = place.getBoundingClientRect();
+      const near = loose.some(
+        ({ style }) => Math.hypot(parseFloat(style.left) - left, parseFloat(style.top) - top) < 2,
+      );
+      if (width && !near) found.add(`lands beside ${place.dataset.k}`);
+    }
+  };
+  const frame = () => {
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+      look();
+    });
+    observer.observe(document.documentElement);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+for (const game of GAMES) {
+  test(`${game}: cards stay whole and land in their place`, async ({ browser }) => {
+    const errors: string[] = [];
+    const page = await phone(browser, errors);
+    await page.goto(`${game}/`);
+    await page.getByRole('button', { name: 'Start game' }).click();
+    await expect(page.locator('.prompt')).toBeVisible();
+    await page.evaluate(watchCards);
+    const end = Date.now() + 25_000;
+    while (Date.now() < end) {
+      await tapSomething(page);
+      await page.waitForTimeout(60);
+    }
+    expect(await page.evaluate(() => [...(window as unknown as { found: Set<string> }).found])).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('the site can be installed and played without a connection', async ({ page, context }) => {
   await page.goto('');
   await page.evaluate(() => navigator.serviceWorker.ready);

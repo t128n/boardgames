@@ -72,6 +72,8 @@ export interface Snapshot<State, Move> {
   scene: number;
   /** Legal moves for `me`. Empty while a step is playing or the host has to answer. */
   moves: Move[];
+  /** No step is playing, so the table shows the newest state at rest. */
+  settled: boolean;
   turn: Seat[];
   /** The phone has to be passed to `me` before the cards may be shown. */
   covered: boolean;
@@ -631,6 +633,7 @@ export class Session<State, Move> {
       step: this.step,
       scene: this.scene,
       moves,
+      settled: !this.playing,
       turn,
       covered: covered && !winners,
       winners,

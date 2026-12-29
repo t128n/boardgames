@@ -22,6 +22,8 @@ export interface Flight {
    * disappear on arrival.
    */
   show: 'in' | 'out';
+  /** The card leaves as it lay at `from`, such as face down on a deck, and turns over on the way. */
+  turns?: boolean;
   delay?: number;
 }
 
@@ -35,9 +37,17 @@ export interface Motion {
   hold?: number;
 }
 
+/** What was at a place before the step. */
+interface Place {
+  box: DOMRect;
+  face: string | undefined;
+  small: boolean;
+  copy: HTMLElement;
+}
+
 interface Before {
   motion: Motion;
-  places: Map<string, { box: DOMRect; face: string | undefined; small: boolean; copy: HTMLElement }>;
+  places: Map<string, Place>;
 }
 
 interface Props<State> {
@@ -66,7 +76,13 @@ const still = () => document.hidden || matchMedia('(prefers-reduced-motion: redu
 export class Stage<State> extends Component<Props<State>> {
   private readonly space = createRef<HTMLDivElement>();
   private readonly root = createRef<HTMLDivElement>();
-  private readonly resized = new ResizeObserver(() => this.fit(true));
+  private readonly resized = new ResizeObserver(() => {
+    const { size } = this;
+    this.fit(false);
+    // Turning the phone moves every place, so cards on their way go straight to theirs.
+    if (size.width !== this.size.width || size.height !== this.size.height) this.clear();
+  });
+  private size = { width: 0, height: 0 };
   private scale = 1;
   private readonly extras = new Set<HTMLElement>();
   private mounted = false;
@@ -104,8 +120,28 @@ export class Stage<State> extends Component<Props<State>> {
     if (previous.step === this.props.step) return;
     dropped.clear();
     this.clear();
-    if (before) void this.play(before);
-    else this.finish(0);
+    if (!before) {
+      this.finish(0);
+      return;
+    }
+    // The other parts of the page change in the same moment, and the table may get another size from that.
+    const { scale } = this;
+    const { step } = this.props;
+    queueMicrotask(() => {
+      if (!this.mounted || this.props.step !== step) return;
+      this.fit(false);
+      if (this.scale !== scale) this.measureAgain(before);
+      void this.play(before);
+    });
+  }
+
+  /** The table changed size, so cards leave from where their places are now. */
+  private measureAgain({ places }: Before) {
+    const now = new Map(Array.from(this.marked(), (node) => [node.dataset.k!, node]));
+    for (const [key, place] of places) {
+      const node = now.get(key);
+      if (node) place.box = node.getBoundingClientRect();
+    }
   }
 
   render() {
@@ -118,17 +154,19 @@ export class Stage<State> extends Component<Props<State>> {
     );
   }
 
-  /** Shrinks the table until it fits. It only grows again when `again` is set, so cards keep their size. */
+  /** Shrinks the table until it fits. It only grows again in a new scene or space, so cards keep their size. */
   private fit(again: boolean) {
     const { clientWidth: width, clientHeight: height } = this.space.current!;
     const stage = this.root.current!;
     if (!width || !height) return;
+    const fresh = again || width !== this.size.width || height !== this.size.height;
+    this.size = { width, height };
     const fits = (scale: number) => {
       stage.style.width = `${width / scale}px`;
       return stage.scrollHeight * scale <= height + 0.5 && stage.scrollWidth * scale <= width + 0.5;
     };
     stage.style.minHeight = '0';
-    if (again) this.scale = 1;
+    if (fresh) this.scale = 1;
     if (!fits(this.scale)) {
       let [low, high] = [SMALLEST, this.scale];
       while (high - low > 0.005) {
@@ -153,16 +191,26 @@ export class Stage<State> extends Component<Props<State>> {
     const flights = motion.flights ?? [];
     const flown = new Set(flights.flatMap((f) => (f.show === 'in' ? [f.to] : [])));
     const jobs: Promise<unknown>[] = [];
+    // What lies on a pile until the card that covers it has landed.
+    const covered = new Map<string, HTMLElement[]>();
+    for (const { from, to, show } of flights) {
+      const old = places.get(to);
+      if (show !== 'in' || !now.has(to) || covered.has(to)) continue;
+      covered.set(to, []);
+      const leaves = flights.some((f) => f.from === to) || from === to;
+      if (!old || leaves) continue;
+      const card = old.copy.cloneNode(true) as HTMLElement;
+      card.classList.toggle('small', old.small);
+      this.overlay(card, old.box);
+      covered.get(to)!.push(card);
+    }
 
     if (motion.sound) sounds[motion.sound]();
     for (const flight of flights) {
       const from = places.get(flight.from);
       const target = now.get(flight.to);
       if (!from || !target) continue;
-      const arrives = flight.show === 'in';
-      const card = arrives ? (target.cloneNode(true) as HTMLElement) : from.copy;
-      if (!arrives) card.classList.toggle('small', from.small);
-      jobs.push(this.fly(card, from.box, target, arrives, flight.delay ?? 0));
+      jobs.push(this.fly(flight, from, target, covered.get(flight.to)));
     }
     const turning: { node: HTMLElement; old: HTMLElement }[] = [];
     for (const [key, node] of now) {
@@ -199,7 +247,9 @@ export class Stage<State> extends Component<Props<State>> {
   }
 
   private animate(node: HTMLElement, frames: Keyframe[], ms: number, delay = 0, easing = CURVE) {
-    const timing = { duration: this.pace(ms), delay: this.pace(delay), easing, fill: 'backwards' as const };
+    // A loose card holds its last position until it is removed. A card on the table ends in its own place.
+    const fill: FillMode = this.extras.has(node) ? 'both' : 'backwards';
+    const timing = { duration: this.pace(ms), delay: this.pace(delay), easing, fill };
     return node.animate(frames, timing).finished.catch(() => {});
   }
 
@@ -230,30 +280,58 @@ export class Stage<State> extends Component<Props<State>> {
     for (const node of this.root.current ? this.marked() : []) node.style.removeProperty('visibility');
   }
 
-  private async fly(card: HTMLElement, from: DOMRect, target: HTMLElement, arrives: boolean, delay: number) {
+  private async fly(
+    { show, turns, delay = 0 }: Flight,
+    from: Place,
+    target: HTMLElement,
+    covered: HTMLElement[] | undefined,
+  ) {
     const to = target.getBoundingClientRect();
-    if (!to.width || !from.width) return;
-    this.overlay(card, to);
-    if (arrives) {
-      card.classList.toggle('small', !!target.closest('.small'));
-      target.style.visibility = 'hidden';
-    }
-    const [a, b] = [middle(from), middle(to)];
+    if (!to.width || !from.box.width) return;
+    const arrives = show === 'in';
+    const small = !!target.closest('.small');
+    const copy = (node: HTMLElement) => {
+      const card = node.cloneNode(true) as HTMLElement;
+      this.overlay(card, to);
+      // A card changes between its large and its small face in the middle, where nobody sees it.
+      card.classList.toggle('small', from.small);
+      if (small !== from.small) {
+        setTimeout(() => card.classList.toggle('small', small), this.pace(delay + FLY / 2));
+      }
+      return card;
+    };
+
+    const [a, b] = [middle(from.box), middle(to)];
     const [x, y] = [a.x - b.x, a.y - b.y];
-    const scale = from.width / to.width;
+    const start = from.box.width / to.width;
+    const top = Math.max(1, start) * 1.08;
     const lift = Math.min(46, 14 + Math.hypot(x, y) * 0.07);
+    /** `wide` squeezes the card at the start, in the middle and at the end, which looks like turning it over. */
+    const path = (wide: [number, number, number]) => [
+      { transform: `translate(${x}px, ${y}px) scale(${start * wide[0]}, ${start})` },
+      { transform: `translate(${x / 2}px, ${y / 2 - lift}px) scale(${top * wide[1]}, ${top})` },
+      { transform: `translate(0px, 0px) scale(${wide[2]}, 1)` },
+    ];
+
+    const card = copy(arrives ? target : from.copy);
+    const cards = [card];
+    if (arrives) target.style.visibility = 'hidden';
     setTimeout(sounds.slide, this.pace(delay));
-    await this.animate(
-      card,
-      [
-        { transform: `translate(${x}px, ${y}px) scale(${scale})` },
-        { transform: `translate(${x / 2}px, ${y / 2 - lift}px) scale(${Math.max(1, scale) * 1.08})` },
-        { transform: 'none' },
-      ],
-      FLY,
-      delay,
-    );
-    this.remove(card);
+    if (turns) {
+      const back = copy(from.copy);
+      cards.push(back);
+      await Promise.all([
+        this.animate(card, path([0, 0, 1]), FLY, delay),
+        this.animate(back, path([1, 0, 0]), FLY, delay),
+      ]);
+    } else {
+      await this.animate(card, path([1, 1, 1]), FLY, delay);
+    }
+    if (!arrives && covered) {
+      covered.push(card);
+    } else {
+      for (const node of [...cards, ...(covered ?? [])]) this.remove(node);
+    }
     if (arrives) target.style.removeProperty('visibility');
     if (this.mounted) sounds.land();
   }

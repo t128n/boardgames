@@ -1,7 +1,7 @@
 import { last, type Seat } from '@tabletop/engine';
 import { Chip, type Flight, type GameView, type Motion, type TableProps } from '@tabletop/ui';
 import type { CSSProperties } from 'react';
-import { cardName, Face, SuitIcon, signed } from './cards.tsx';
+import { Back, cardName, Face, SuitIcon, signed } from './cards.tsx';
 import { type Move, type Player, type State, SUITS, type TrickCard, winning } from './rules.ts';
 
 type Props = TableProps<State, Move>;
@@ -73,14 +73,19 @@ function Middle({ state, people }: Props) {
     <div className="mid">
       <div className="turned">
         {turned ? (
-          <span
-            className="card"
-            role="img"
-            aria-label={`Turned card: ${cardName(turned)}`}
-            data-k="turned"
-            data-face={`${state.round} ${cardName(turned)}`}
-          >
-            <Face card={turned} />
+          <span className="deck">
+            <span className="card" aria-hidden="true" data-k="deck">
+              <Back />
+            </span>
+            <span
+              className="card"
+              role="img"
+              aria-label={`Turned card: ${cardName(turned)}`}
+              data-k="turned"
+              data-face={`${state.round} ${cardName(turned)}`}
+            >
+              <Face card={turned} />
+            </span>
           </span>
         ) : (
           <span className="none" data-k="turned" />
@@ -190,7 +195,7 @@ function motion(from: State, to: State): Motion {
   if (to.round !== from.round) {
     const flights = to.players.flatMap((p) =>
       handKeys(p.hand).flatMap((key, i): Flight[] =>
-        p.hand[i]!.v === null ? [] : [{ from: 'turned', to: key, show: 'in', delay: i * 45 }],
+        p.hand[i]!.v === null ? [] : [{ from: 'deck', to: key, show: 'in', turns: true, delay: i * 45 }],
       ),
     );
     return { flights };

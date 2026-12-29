@@ -449,6 +449,8 @@ select {
   z-index: 9;
   margin: 0;
   pointer-events: none;
+  /* A copy is outside the table, so it can't inherit the size of a card from there. */
+  --card: 100%;
 }
 .points {
   position: fixed;

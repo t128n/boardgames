@@ -195,8 +195,11 @@ function Table(props: Props) {
               data-drop={find('discard') && 'pile'}
               onClick={tapPile}
             >
-              {state.discard.length > 2 && <span className="under" />}
-              {state.discard.length > 1 && <span className="under" />}
+              {state.discard.slice(-3, -1).map((card, k) => (
+                <span key={k} className="under">
+                  <Face v={card.up ? card.v : null} />
+                </span>
+              ))}
               <span
                 className="card"
                 data-k="pile"
