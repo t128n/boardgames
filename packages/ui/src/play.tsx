@@ -21,10 +21,9 @@ function headline(snap: Snapshot<unknown, unknown>, session: AnySession, view: P
   if (view.nextRound?.(state)) return 'The round is over';
   if (moves.length) return view.prompt({ state, me, people, moves, act: (move) => session.act(move) });
   if (missing.length) return `${names(people, missing)} lost the connection`;
-  const others = turn.filter((seat) => seat !== me);
-  // This player's own move is still playing, or the host has to answer.
-  if (!others.length) return ' ';
-  return `Waiting for ${names(people, others)}`;
+  // This player's own step is still playing, or the host has to answer.
+  if (turn.includes(me)) return ' ';
+  return `Waiting for ${names(people, turn)}`;
 }
 
 /** What to do now, and what just happened. */
