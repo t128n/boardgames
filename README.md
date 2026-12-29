@@ -41,7 +41,11 @@ The host sends each guest their own view after every move, as a list of visible 
 
 ### What uses React
 
-Astro renders the pages. React runs the parts that follow the game: setup and lobby, prompt, scores and the table. They share one session, which `apps/site/src/games.ts` opens. The hub and rules pages send no JavaScript.
+Astro renders the pages. React runs the parts that follow the game: setup and lobby, prompt, scores and the table. They share one session, which `apps/site/src/games.ts` opens. The hub and rules pages load no script files.
+
+### Installing and playing offline
+
+The build ends by writing `sw.js`, a service worker that keeps a copy of every file (`apps/site/offline`). Pages still come from the network first, so phones in one game run the same version. The copy is used when there is no connection, or when it takes longer than three seconds.
 
 ## Add a game
 

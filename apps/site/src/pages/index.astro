@@ -13,7 +13,10 @@ const scoped = pages.map((p) => `[data-tile="${p.id}"]{${p.theme.replace(/:root\
 >
   <style is:inline set:html={scoped}></style>
   <div class="page">
-    <header class="top"><h1>Board games</h1></header>
+    <header class="top">
+      <h1>Board games</h1>
+      <button class="btn" type="button" id="install" hidden>Install app</button>
+    </header>
     <p class="lead">Play against the computer, share one phone, or play across phones. No account needed.</p>
     <ul class="tiles">
       {
@@ -33,6 +36,18 @@ const scoped = pages.map((p) => `[data-tile="${p.id}"]{${p.theme.replace(/:root\
     </ul>
     <p class="lead licences"><a href={link('licenses.txt')}>Open-source licences</a></p>
   </div>
+  <script is:inline>
+    // Only browsers that can install a site from a button send this event.
+    addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      const button = document.querySelector('#install');
+      button.hidden = false;
+      button.onclick = async () => {
+        button.hidden = true;
+        await event.prompt();
+      };
+    });
+  </script>
 </Layout>
 
 <style>

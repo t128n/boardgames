@@ -128,6 +128,27 @@ for (const route of ['relay', 'blocked direct'] as const) {
   });
 }
 
+test('the site can be installed and played without a connection', async ({ page, context }) => {
+  await page.goto('');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const devtools = await context.newCDPSession(page);
+  const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors');
+  // Test browsers are always private windows, which cannot install anything.
+  expect(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito')).toEqual([]);
+
+  await page.reload();
+  await context.setOffline(true);
+  await page.reload();
+  for (const game of GAMES) {
+    await page.goto(`${game}/rules/`);
+    await expect(page.getByRole('heading', { name: 'How to play' })).toBeVisible();
+    await page.goto(`${game}/`);
+    await expect(page.getByText("Who's playing?")).toBeVisible();
+    await page.getByRole('button', { name: 'Start game' }).click();
+    await expect(page.locator('.stage button').first()).toBeVisible();
+  }
+});
+
 test('the hub and the rules pages send no scripts', async ({ page }) => {
   const scripts: string[] = [];
   page.on('request', (request) => {
