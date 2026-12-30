@@ -17,17 +17,16 @@ const { id, title, summary, theme, Hero, rules } = Astro.props as Page;
   <div class="page screen" data-game={id}>
     <header class="top">
       <h1><a href={link()} title="All games">{title}</a></h1>
-      <button class="btn" type="button" commandfor="rules" command="show-modal">Rules</button>
-      <button class="btn" type="button" commandfor="scores" command="show-modal" data-when="game">Scores</button>
-      <button class="btn icon toggle" type="button" id="speed" aria-label="Double speed" data-when="game">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7ZM12 5l9 7-9 7Z"></path></svg>
+      <button class="btn icon" type="button" popovertarget="menu" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
       </button>
-      <button class="btn icon toggle" type="button" id="sound" aria-label="Sound">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"></path><path d="M17 9q2 3 0 6M20 6q4 6 0 12"></path>
-        </svg>
-      </button>
-      <button class="btn" type="button" id="end" data-when="game">New</button>
+      <div class="menu" id="menu" popover>
+        <button class="btn" type="button" commandfor="scores" command="show-modal" data-when="game">Scores</button>
+        <button class="btn" type="button" commandfor="rules" command="show-modal">Rules</button>
+        <button class="btn" type="button" id="sound">Sound</button>
+        <button class="btn" type="button" id="speed" data-when="game">Double speed</button>
+        <button class="btn" type="button" id="end" data-when="game">New game</button>
+      </div>
     </header>
 
     <main>
@@ -71,9 +70,6 @@ const { id, title, summary, theme, Hero, rules } = Astro.props as Page;
 </Layout>
 
 <style is:global>
-  .toggle[aria-pressed='false'] {
-    opacity: 0.45;
-  }
   #ending[data-role='guest'] .for-host,
   #ending:not([data-role='guest']) .for-guest {
     display: none;
