@@ -31,7 +31,7 @@ function tapSomething(page: Page): Promise<void> {
         (b) => b.offsetParent && !b.disabled,
       );
     const next = usable('.result .btn.main, .cover .btn')[0];
-    const all = usable('.stage button');
+    const all = usable('.stage button:not(.prompt button)');
     // Working on face-down cards is what ends a round of Low Dozen.
     const hidden = all.filter((b) => b.ariaLabel?.includes('face down'));
     // Clear Stack only ends when somebody clears their stack, which takes long by luck alone.
@@ -120,9 +120,8 @@ for (const game of GAMES) {
       await expect(guest.getByText('Reconnecting')).toBeHidden({ timeout: 40_000 });
     });
     await expect(guest.locator('.result')).toBeVisible({ timeout: 20_000 });
-    expect(await guest.locator('.result table').innerText()).toBe(
-      await host.locator('.result table').innerText(),
-    );
+    const scores = '.result :is(table, ol)';
+    expect(await guest.locator(scores).innerText()).toBe(await host.locator(scores).innerText());
     expect(errors).toEqual([]);
   });
 }

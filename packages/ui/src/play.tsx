@@ -1,7 +1,7 @@
 import type { Person, Snapshot } from '@tabletop/engine/session';
 import { useEffect } from 'react';
 import { Chip } from './chip.tsx';
-import type { GameView } from './game-view.ts';
+import type { GameView, Instruction } from './game-view.ts';
 import { Stage } from './stage.tsx';
 import { type AnySession, useSession } from './use-session.ts';
 
@@ -14,30 +14,38 @@ function names(people: Person[], seats: number[]) {
   return seats.map((seat) => people[seat]?.name).join(', ');
 }
 
-function headline(snap: Snapshot<unknown, unknown>, session: AnySession, view: Props['view']): string {
+/** The last cards have landed, and the scores are on the screen. */
+function showsScores({ state, settled, winners }: Snapshot<unknown, unknown>, view: Props['view']): boolean {
+  return settled && (!!winners || !!(state && view.nextRound?.(state)));
+}
+
+function headline(snap: Snapshot<unknown, unknown>, view: Props['view']): string | Instruction {
   const { state, winners, people, me, missing, moves, turn } = snap;
   if (winners) return `${winners.length > 1 ? 'Tied for the win' : 'Winner'}: ${names(people, winners)}`;
   if (!snap.linked) return 'Connection lost. Reconnecting…';
-  if (view.nextRound?.(state)) return 'The round is over';
-  if (moves.length) return view.prompt({ state, me, people, moves, act: (move) => session.act(move) });
+  if (view.nextRound?.(state)) return view.headline?.(state, people) ?? 'The round is over';
+  if (moves.length) return view.prompt({ state, me, people, moves });
   if (missing.length) return `${names(people, missing)} lost the connection`;
   const alert = view.alert?.(state, people, me);
   if (alert) return alert;
   // This player's own step is still playing, or the host has to answer, or it is nobody's turn.
   if (!turn.length || turn.includes(me)) return ' ';
-  return `Waiting for ${names(people, turn)}`;
+  return view.headline?.(state, people) ?? `Waiting for ${names(people, turn)}`;
 }
 
 /** What to do now, and what just happened. */
-export function Prompt({ session, view }: Props) {
+function Message({ session, view, own }: Props & { own?: Instruction | undefined }) {
   const snap = useSession(session);
-  if (!snap.state || snap.covered) return null;
+  if (!snap.state) return null;
   const mine = snap.moves.length > 0 && !snap.winners;
   const urgent = !!view.alert?.(snap.state, snap.people, snap.me);
+  const text = (snap.moves.length > 0 && own) || headline(snap, view);
+  const { do: what, hint } = typeof text === 'string' ? { do: text, hint: '' } : text;
   return (
     <div className={`prompt${mine ? ' mine' : ''}${urgent ? ' urgent' : ''}`} role="status">
-      <p className="do">{headline(snap, session, view)}</p>
-      <p className="log">{view.log(snap.state, snap.people)}</p>
+      <p className="do">{what}</p>
+      {hint && <p className="hint">{hint}</p>}
+      <p className={hint ? 'log unseen' : 'log'}>{view.log(snap.state, snap.people)}</p>
       {snap.missing.length > 0 && (
         <button type="button" className="btn" onClick={() => session.fillIn()}>
           Let the computer play
@@ -45,6 +53,14 @@ export function Prompt({ session, view }: Props) {
       )}
     </div>
   );
+}
+
+/** The message above the table. */
+export function Prompt({ session, view }: Props) {
+  const snap = useSession(session);
+  if (!snap.state || snap.covered) return null;
+  if (view.promptInTable && !showsScores(snap, view)) return null;
+  return <Message session={session} view={view} />;
 }
 
 /** Hides the cards while the phone goes to the next player. */
@@ -70,7 +86,14 @@ export function PlayTable({ session, view }: Props) {
   if (snap.covered) return <Cover session={session} name={people[me]!.name} />;
   return (
     <Stage state={state} step={step} scene={scene} motion={view.motion} onPlayed={session.played}>
-      <view.Table state={state} me={me} people={people} moves={moves} act={(move) => session.act(move)} />
+      <view.Table
+        state={state}
+        me={me}
+        people={people}
+        moves={moves}
+        act={(move) => session.act(move)}
+        prompt={(own) => !showsScores(snap, view) && <Message session={session} view={view} own={own} />}
+      />
     </Stage>
   );
 }
@@ -114,11 +137,15 @@ export function Result({ session, view }: Props) {
   if (!snap.state || snap.covered) return null;
   const next = view.nextRound?.(snap.state) ?? null;
   // The last cards land first. The scores take their room.
-  if ((!snap.winners && !next) || !snap.settled) return null;
+  if (!showsScores(snap, view)) return null;
   const wins = snap.people.filter((p) => p.wins > 0);
   return (
     <section className="result" aria-label="Scores">
-      <ScoreSheet session={session} />
+      {view.Standings ? (
+        <view.Standings state={snap.state} people={snap.people} />
+      ) : (
+        <ScoreSheet session={session} />
+      )}
       {snap.winners && wins.length > 0 && (
         <p className="log">Games won: {wins.map((p) => `${p.name} ${p.wins}`).join(', ')}</p>
       )}

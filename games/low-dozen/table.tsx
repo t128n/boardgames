@@ -1,8 +1,25 @@
 import { last, type Seat } from '@tabletop/engine';
-import { Chip, type Flight, type GameView, type Motion, type TableProps, useDrag } from '@tabletop/ui';
+import {
+  Chip,
+  type Flight,
+  type GameView,
+  type Instruction,
+  type Motion,
+  type TableProps,
+  useDrag,
+} from '@tabletop/ui';
 import { useState } from 'react';
 import { Face, signed } from './cards.tsx';
-import { type Face as Card, column, faceDown, type Move, type State, showing, total } from './rules.ts';
+import {
+  type Face as Card,
+  column,
+  faceDown,
+  type Move,
+  type Player,
+  type State,
+  showing,
+  total,
+} from './rules.ts';
 
 type Props = TableProps<State, Move>;
 
@@ -33,7 +50,7 @@ function Cell({ seat, i, card, fresh, onPick, clears, own }: CellProps) {
   );
   const common = {
     className: marks.join(' '),
-    'aria-label': describe(card, i),
+    'aria-label': `${describe(card, i)}${clears ? ', clears the column' : ''}`,
     'data-k': place(seat, i),
     'data-face': card ? faceOf(card) : undefined,
   };
@@ -67,7 +84,7 @@ function OtherPlayers({ state, me, people }: Props) {
             <div className="who">
               <Chip seat={seat} name={people[seat]!.name} />
               <b>{people[seat]!.name}</b>
-              <span>{signed(showing(p))}</span>
+              <Points player={p} />
             </div>
             <div className="cells">
               {p.grid.map((card, i) => (
@@ -85,40 +102,64 @@ function isFresh({ note, ...state }: State, seat: Seat, i: number) {
   return note?.seat === seat && note.cells.includes(i) && state.phase !== 'paused' && state.phase !== 'over';
 }
 
-/** Everyone's total on the way to 100, which ends the game. */
-function Track({ state, people }: Props) {
-  const taken = new Map<number, number>();
+/** Where everyone stands after a round, on the way to 100. */
+function Standings({ state, people }: Pick<Props, 'state' | 'people'>) {
+  const part = (points: number) => Math.max(0, Math.min(100, points));
+  const rows = state.players
+    .map((p, seat) => ({ seat, now: total(p), round: last(p.scores) }))
+    .sort((a, b) => a.now - b.now);
   return (
-    <div className="track" aria-hidden="true">
-      {Array.from({ length: 11 }, (_, i) => (
-        <span key={i} className="tick" style={{ left: `${i * 10}%` }}>
-          {i * 10}
-        </span>
-      ))}
-      {state.players.map((p, seat) => {
-        const at = Math.max(0, Math.min(100, total(p)));
-        const near = Math.round(at / 4);
-        const behind = taken.get(near) ?? 0;
-        taken.set(near, behind + 1);
-        const left = `calc(${at}% + ${behind * 9}px)`;
-        return (
-          <span key={seat} className="pawn" style={{ left, zIndex: behind + 1 }}>
-            <Chip seat={seat} name={people[seat]!.name} />
-          </span>
-        );
-      })}
+    <div className="standings">
+      {state.phase === 'paused' && <p>The lowest total wins. The game ends when someone reaches 100.</p>}
+      <ol>
+        {rows.map(({ seat, now, round }) => {
+          const before = part(Math.min(now, now - round.points));
+          return (
+            <li key={seat}>
+              <Chip seat={seat} name={people[seat]!.name} />
+              <b>{people[seat]!.name}</b>
+              <span>
+                {round.points < 0 ? signed(round.points) : `+${round.points}`}
+                {round.doubled ? ', doubled' : ''}
+              </span>
+              <strong>{signed(now)}</strong>
+              <div className="bar" aria-hidden="true">
+                <i style={{ width: `${before}%` }} />
+                <i style={{ width: `${part(now) - before}%` }} />
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="scale" aria-hidden="true">
+        <span>0</span>
+        <span>50</span>
+        <span>100</span>
+      </div>
     </div>
   );
 }
 
+function Points({ player }: { player: Player }) {
+  return (
+    <span className="score">
+      <strong>{signed(showing(player))} pts</strong>
+      <span>{signed(total(player))} total</span>
+    </span>
+  );
+}
+
+const SWAP = 'Swap it with a card below';
+
 function Table(props: Props) {
-  const { state, me, moves, people, act } = props;
+  const { state, me, moves, people, act, prompt } = props;
   const [picked, setPicked] = useState(false);
   const mine = state.players[me]!;
   const top = last(state.discard);
 
   const find = (t: Move['t'], i?: number) =>
     moves.find((m) => m.t === t && (i === undefined || ('i' in m && m.i === i)));
+  const waiting = state.current !== me && !roundOver(state);
   const canTake = find('take') !== undefined;
   const taking = picked && canTake;
   const play = (move: Move | undefined) => {
@@ -152,13 +193,12 @@ function Table(props: Props) {
   return (
     <>
       <OtherPlayers {...props} />
-      <Track {...props} />
       <div className="play">
         <div className="piles">
           <div className="pile">
             <button
               type="button"
-              className={`slot deck${find('draw') ? ' can' : ''}`}
+              className={`slot deck${find('draw') && !taking ? ' can' : ''}`}
               disabled={!find('draw')}
               aria-label="Draw a card"
               onClick={() => play(find('draw'))}
@@ -169,22 +209,19 @@ function Table(props: Props) {
             </button>
             Deck
           </div>
-          <div className="pile">
-            <div className="slot">
-              {state.held && (
-                <span
-                  className="card"
-                  role="img"
-                  aria-label={state.held.up ? `Drawn card: ${signed(state.held.v!)}` : 'Drawn card'}
-                  data-k="hand"
-                  data-face={faceOf(state.held)}
-                  data-drag={find('swap') && 'hand'}
-                >
-                  <Face v={state.held.up ? state.held.v : null} />
-                </span>
-              )}
-            </div>
-            Drawn
+          <div className="hand">
+            {state.held && (
+              <span
+                className="card"
+                role="img"
+                aria-label={state.held.up ? `Drawn card: ${signed(state.held.v!)}` : 'Drawn card'}
+                data-k="hand"
+                data-face={faceOf(state.held)}
+                data-drag={find('swap') && 'hand'}
+              >
+                <Face v={state.held.up ? state.held.v : null} />
+              </span>
+            )}
           </div>
           <div className="pile">
             <button
@@ -212,12 +249,12 @@ function Table(props: Props) {
             Discard
           </div>
         </div>
-        <section className="mine" aria-label="Your cards">
-          <div className="who">
+        <section className={`mine${waiting ? ' waiting' : ''}`} aria-label={`Cards of ${people[me]!.name}`}>
+          <header>
+            {prompt(taking ? { do: `Place the ${signed(top.v!)}`, hint: SWAP } : undefined)}
             <Chip seat={me} name={people[me]!.name} />
-            <b>{people[me]!.name}</b>
-            <span>On show {signed(showing(mine))}</span>
-          </div>
+            <Points player={mine} />
+          </header>
           <div className="cells">
             {mine.grid.map((card, i) => {
               const move = moveFor(i);
@@ -337,18 +374,36 @@ export const view: GameView<State, Move> = {
   Table,
   motion,
   log,
-  prompt({ state, me }) {
-    const lastTurn = state.ender === null ? '' : 'Your last turn. ';
+  promptInTable: true,
+  Standings,
+  prompt({ state, me, moves }): Instruction {
     switch (state.phase) {
       case 'reveal':
-        return faceDown(state.players[me]!) === 12 ? 'Turn over two cards' : 'Turn over one more card';
-      case 'turn':
-        return `${lastTurn}Draw a card or take the ${signed(last(state.discard).v!)}`;
-      case 'drawn':
-        return `Swap the ${signed(state.held!.v!)} for one of your cards, or discard it`;
+        return faceDown(state.players[me]!) === 12
+          ? { do: 'Flip two cards', hint: 'Tap any two of yours' }
+          : { do: 'Flip one more card', hint: 'Tap one that is still face down' };
+      case 'turn': {
+        const lastTurn = state.ender === null ? '' : 'Your last turn. ';
+        const top = signed(last(state.discard).v!);
+        return { do: 'Take a card', hint: `${lastTurn}From the deck, or the ${top}` };
+      }
+      case 'drawn': {
+        const canDiscard = moves.some((m) => m.t === 'discard');
+        return {
+          do: `Place your ${signed(state.held!.v!)}`,
+          hint: canDiscard ? `${SWAP}, or discard it and flip one` : SWAP,
+        };
+      }
       default:
-        return 'Turn over one card';
+        return { do: 'Flip one card', hint: 'Tap one that is still face down' };
     }
+  },
+  headline(state, people) {
+    if (!roundOver(state)) return `${people[state.current]?.name}'s turn`;
+    const totals = state.players.map(total);
+    const best = Math.min(...totals);
+    const leaders = people.filter((_, seat) => totals[seat] === best).map((p) => p.name);
+    return leaders.length > 1 ? `Tied for the lead: ${leaders.join(', ')}` : `${leaders[0]} is in the lead`;
   },
   alert: ({ ender, ...state }, people, me) => {
     if (ender === null || roundOver({ ender, ...state })) return null;

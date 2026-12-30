@@ -211,6 +211,33 @@ body:not([data-screen="game"]) [data-when="game"] {
   padding: 10px;
   flex: none;
 }
+.menu {
+  position: fixed;
+  inset: 62px max(14px, calc(50vw - 506px)) auto auto;
+  width: 216px;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 12px 32px #0009;
+}
+.menu .btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border-color: transparent;
+  background: none;
+}
+.menu .btn[aria-pressed]::after {
+  content: "Off";
+  color: var(--soft);
+}
+.menu .btn[aria-pressed="true"]::after {
+  content: "On";
+}
 .row {
   display: flex;
   gap: 10px;
@@ -390,10 +417,18 @@ select {
   background: var(--go);
   box-shadow: 0 0 0 5px var(--go);
 }
-.prompt.urgent :is(.do, .log) {
+.prompt.urgent :is(.do, .hint, .log) {
   color: var(--go-ink, #fff);
 }
-.log {
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.log,
+.hint {
   color: var(--soft);
   font-size: 0.92rem;
   min-height: 1.4em;
@@ -717,8 +752,11 @@ dialog::backdrop {
     font-size: 0.875rem;
   }
   .top .btn.icon {
-    width: 38px;
+    width: 40px;
     padding: 9px;
+  }
+  .menu {
+    inset: 50px 10px auto auto;
   }
   main {
     border-radius: 18px;
@@ -738,21 +776,9 @@ dialog::backdrop {
   .others {
     margin-bottom: 4px;
   }
-  .log {
+  .log,
+  .hint {
     font-size: 0.82rem;
-  }
-}
-@media (max-width: 380px) {
-  .top .btn {
-    padding: 8px 6px;
-    font-size: 0.8rem;
-  }
-  .top .btn.icon {
-    width: 32px;
-    padding: 7px;
-  }
-  .top h1 {
-    font-size: 0.85rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

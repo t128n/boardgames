@@ -24,7 +24,9 @@ export async function startPage(id: GameId) {
 
   const end = find('#end');
   const ending = find<HTMLDialogElement>('#ending');
+  const menu = find('#menu');
   end.onclick = () => {
+    menu.hidePopover();
     const { role, winners } = session.get();
     if (role === 'solo' && winners) session.leave();
     else ending.showModal();
@@ -38,7 +40,7 @@ export async function startPage(id: GameId) {
   const update = () => {
     const now = session.get();
     document.body.dataset.screen = now.screen;
-    end.textContent = now.role === 'guest' ? 'Leave' : 'New';
+    end.textContent = now.role === 'guest' ? 'Leave game' : 'New game';
     ending.dataset.role = now.role;
     if (now.screen === 'game' && before.screen !== 'game') scrollTo(0, 0);
     const wasElsewhere = before.role === 'guest' || before.screen === 'join';
